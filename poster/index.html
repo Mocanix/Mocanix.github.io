@@ -3,238 +3,496 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cortical corollary discharge circuits: poster companion</title>
-<meta name="description" content="One feeding trial with the neurons recorded at the same time, and the statistics behind the poster. El-Sobky and Mohan, UTHealth Houston, 32nd Annual Neuroscience Poster Session, 5 December 2026.">
+<title>Corollary discharge circuits · Poster companion</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#1F2A44">
-<meta property="og:type" content="website">
+<meta name="description" content="Companion to the poster 'Cortical corollary discharge circuits for coordinated dexterous movement' (Mohan Lab, UTHealth Houston): one recorded trial, from the neurons out to the mouse, and the data behind each panel.">
 <meta property="og:title" content="Cortical corollary discharge circuits for coordinated dexterous movement">
-<meta property="og:description" content="Watch one trial: the mouse and its neurons. Poster companion page, 32nd Annual Neuroscience Poster Session, UTHealth Houston.">
-<meta property="og:image" content="https://mocanix.github.io/poster/media/trial.jpg">
-<link rel="icon" href="data:,">
+<meta property="og:description" content="Poster companion: one trial from the neurons out to the mouse, and the data behind each panel.">
+<meta property="og:image" content="media/cams_still.webp">
+<meta name="theme-color" content="#07090d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Poster">
+<link rel="manifest" href="manifest.json">
+<link rel="preload" href="media/trial.json" as="fetch" crossorigin>
+<link rel="preload" href="media/field.webp" as="image">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" crossorigin>
 <style>
 :root{
-  --ink:#1D1D1F; --ink2:#4A4F55; --muted:#6B7078; --rule:#D5D9DE; --box:#F1F3F7; --bg:#FFFFFF;
-  --navy:#1F2A44; --slate:#34415A; --red:#D93A3A;
-  --fl:#E0722A; --s1:#2E6FB0; --it:#00BFBF; --itx:#007A7A; --pt:#BF00BF; --ptx:#8F008F;
-  --lick:#E0A000; --pim:#1A9850; --lift:#D93A3A; --bite:#5A6270; --later:#9AA0A8;
-  color-scheme:light;
+  --bg:#07090d; --bg2:#0c1016; --panel:#0f141b; --line:#1b232e; --line2:#283240;
+  --ink:#eef1f5; --ink2:#aab3be; --ink3:#6f7986;
+  --fl:#E0722A; --s1:#2E6FB0; --s1t:#5d9be0; --it:#00BFBF; --pt:#BF00BF; --ptp:#BF00BF; --cd:#E0473F;
+  --lick:#E0A000; --pim:#1A9850; --lift:#D93A3A;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --disp: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: dark;
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  padding-bottom:env(safe-area-inset-bottom,0px)}
-.wrap{max-width:780px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-a{color:var(--s1)}
-b,strong{font-weight:650}
-.num,td.n,.tn{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.fl{color:var(--fl)} .s1{color:var(--s1t)} .it{color:var(--it)} .pt{color:var(--pt)} .cd{color:var(--cd)}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
 
-/* header */
-header{padding-top:max(20px,env(safe-area-inset-top,0px));padding-bottom:6px}
-.eyebrow{margin:0 0 10px;font-size:12.5px;line-height:1.4;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600}
-h1{margin:0;font-size:clamp(23px,5.6vw,36px);line-height:1.16;letter-spacing:-.012em;font-weight:800;color:var(--navy);text-wrap:balance}
-h1 .cd{color:var(--red)}
-.sub{margin:8px 0 0;font-size:clamp(14.5px,3.6vw,17px);line-height:1.4;color:var(--ink2);text-wrap:balance}
-.sub .fl,.fl{color:var(--fl);font-weight:700}
-.sub .s1,.s1{color:var(--s1);font-weight:700}
-.by{margin:10px 0 0;font-size:14px;color:var(--muted);line-height:1.45}
-.by b{color:var(--ink)}
-nav.jump{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 0}
-nav.jump a{font-size:13.5px;font-weight:600;color:var(--slate);text-decoration:none;padding:6px 11px;border:1px solid var(--rule);border-radius:999px;background:#fff}
-nav.jump a:hover{border-color:var(--slate)}
+/* top bar */
+.top{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(14px,env(safe-area-inset-right,0px)) 10px max(14px,env(safe-area-inset-left,0px));pointer-events:none}
+.top .brand{font:600 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);pointer-events:auto;text-decoration:none;
+  background:rgba(7,9,13,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:8px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.06)}
+.top .brand b{color:var(--ink)}
+.mapbtn{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;font:600 12px/1 var(--sans);color:var(--ink);background:rgba(13,17,23,.72);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line2);border-radius:999px;padding:9px 13px;cursor:pointer}
+.mapbtn svg{display:block}
 
-/* section bars, as on the poster */
-section{padding:26px 0 6px;scroll-margin-top:8px}
-.bar{display:flex;align-items:center;gap:10px;background:var(--slate);color:#fff;border-radius:10px;padding:9px 14px;margin:0 0 14px}
-.bar h2{margin:0;font-size:17px;line-height:1.3;font-weight:700;letter-spacing:.005em}
-.bar .tag{margin-left:auto;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#C9D0DC;white-space:nowrap}
-p{margin:0 0 12px}
-.lead{font-size:17px;line-height:1.55}
-.small{font-size:14px;color:var(--ink2);line-height:1.5}
+@media (max-width:480px){ .top .brand .bx{display:none} .mapbtn{padding:8px 11px} }
+#dive .stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(to top,rgba(5,7,10,.92),rgba(5,7,10,.55) 45%,rgba(5,7,10,0));pointer-events:none;z-index:2}
+/* decks: one at a time, each scrolls inside itself (so Safari's toolbar never jumps), arrows between them */
+#decks{position:fixed;inset:0;overflow:hidden;background:var(--bg)}
+.deck{position:absolute;inset:0;visibility:hidden;background:var(--bg);will-change:clip-path,transform}
+.deck.on{visibility:visible}
+.scroller{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;outline:none}
+.scroller::-webkit-scrollbar{display:none}
+.spacer{position:relative;height:calc(var(--h) * 1vh);height:calc(var(--h) * 1dvh)}
+.stage{position:sticky;top:0;height:100vh;height:100dvh;overflow:hidden}
+.deck-read .scroller{padding-top:calc(env(safe-area-inset-top,0px) + 40px)}
+/* progress segments */
+.segs{position:fixed;z-index:45;left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 4px);display:flex;gap:4px;pointer-events:none}
+.segs i{flex:1;height:2.5px;border-radius:2px;background:rgba(238,241,245,.16);overflow:hidden;position:relative}
+.segs i b{position:absolute;inset:0;width:0;background:var(--ink);border-radius:2px}
+.tbtns{display:flex;gap:8px;align-items:center;pointer-events:auto}
+.iconbtn{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line2);background:rgba(13,17,23,.72);color:var(--ink);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer}
+.iconbtn .fi{display:none} .isfs .iconbtn .fi{display:inline} .isfs .iconbtn .fo{display:none}
+/* findings tray: one glyph per deck seen */
+.tray{display:flex;gap:6px;align-items:center;pointer-events:auto;min-height:36px}
+.tg{width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);background:rgba(13,17,23,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:grid;place-items:center;cursor:pointer;padding:0}
+.tg svg{width:24px;height:24px;display:block}
+.tg.new{box-shadow:0 0 0 2px rgba(238,241,245,.85),0 0 22px rgba(238,241,245,.35)}
+@media (max-width:640px){ .tray{position:fixed;left:max(14px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 54px);gap:5px} .tg{width:28px;height:28px;border-radius:8px} .tg svg{width:19px;height:19px} .mapbtn .ml{display:none} .mapbtn{padding:9px 10px} }
+/* the question arrows between decks */
+.next{position:fixed;z-index:46;border:0;background:none;padding:0;cursor:pointer;color:var(--ink);font:inherit}
+.next .nin{display:flex;align-items:center;gap:14px;padding:12px 12px 12px 20px;border-radius:999px;background:rgba(14,19,26,.86);border:1px solid rgba(238,241,245,.22);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 10px 40px rgba(0,0,0,.55);position:relative;overflow:hidden;max-width:min(420px,calc(100vw - 32px))}
+.next .q{font:650 clamp(15px,1.5vw,18px)/1.25 var(--disp);letter-spacing:-.005em;text-align:left}
+.next .arw{flex:none;width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;animation:nudge 1.8s ease-in-out infinite}
+.next .nin::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.18) 45%,transparent 70%);transform:translateX(-120%)}
+.next.show .nin::after{animation:sheen 1.4s .5s ease-out 1}
+@keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+@keyframes sheen{to{transform:translateX(120%)}}
+.prevbtn{position:fixed;z-index:44;left:50%;top:calc(env(safe-area-inset-top,0px) + 56px);transform:translateX(-50%);display:inline-flex;align-items:center;gap:7px;font:600 11.5px/1 var(--sans);color:var(--ink2);
+  background:rgba(13,17,23,.7);border:1px solid var(--line);border-radius:999px;padding:7px 12px;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+@media (max-width:640px){ .prevbtn{top:calc(env(safe-area-inset-top,0px) + 92px)} }
+.fly{position:fixed;inset:0;z-index:50;pointer-events:none}
+.fly .fg{position:absolute;left:0;top:0;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(13,17,23,.85);border:1px solid rgba(238,241,245,.4);box-shadow:0 0 30px rgba(238,241,245,.25)}
+.fly .fg svg{width:24px;height:24px}
+.fly .fl2{position:absolute;left:0;top:0;font:700 12px/1.2 var(--sans);color:var(--ink);white-space:nowrap;text-shadow:0 1px 10px #000}
 
-/* trial */
-.clip{position:relative;margin:0;border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#fff}
-.clip .big{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(31,42,68,.82);
-  display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s;pointer-events:none}
-.clip.paused .big{opacity:1}
-.ctl{display:flex;align-items:center;gap:10px;margin:10px 0 8px}
-.ib{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--rule);background:#fff;color:var(--navy);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
-.ib .i-pause{display:none}
-.playing .ib .i-play{display:none}
-.playing .ib .i-pause{display:block}
-.track{position:relative;flex:1;min-width:0;height:40px;cursor:pointer;touch-action:none;outline-offset:3px}
-.track .rail{position:absolute;left:0;right:0;top:18px;height:4px;border-radius:2px;background:#E6E9ED}
-.track .fill{position:absolute;left:0;top:18px;height:4px;border-radius:2px;background:var(--navy);width:0}
-.track i{position:absolute;top:11px;width:3px;height:18px;margin-left:-1.5px;border-radius:2px;background:var(--c)}
-.track .knob{position:absolute;top:13px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--navy);border:2px solid #fff;box-shadow:0 0 0 1px var(--navy);left:0}
-.moments{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0 0 12px}
-.moments button{font:inherit;font-size:14px;line-height:1.25;color:var(--ink);background:#fff;border:1.5px solid var(--c);border-radius:10px;text-align:left;
-  padding:7px 10px;min-height:48px;display:grid;grid-template-columns:9px minmax(0,1fr);column-gap:8px;row-gap:1px;align-items:center;align-content:center;
-  cursor:pointer;-webkit-tap-highlight-color:transparent;min-width:0}
-.moments button::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c);grid-row:1/span 2}
-.moments button em{font-style:normal;font-weight:600;grid-column:2}
-.moments button span{grid-column:2;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
-.moments button.wide{grid-column:1/-1}
-.moments button.on{background:var(--c);color:#fff}
-.moments button.on::before{background:#fff}
-.moments button.on span{color:rgba(255,255,255,.88)}
-@media (min-width:660px){.moments{grid-template-columns:repeat(3,1fr)}.moments button.wide{grid-column:auto/span 2}}
-.cap{font-size:14.5px;color:var(--ink2);line-height:1.55}
-details{border:1px solid var(--rule);border-radius:10px;padding:0 14px;background:#fff;margin:0 0 12px}
-details[open]{padding-bottom:4px}
-summary{cursor:pointer;font-weight:650;font-size:14.5px;padding:11px 0;color:var(--slate)}
-details p{font-size:14px;color:var(--ink2)}
+/* ---------- the zoom-out */
+#dive .stage{background:radial-gradient(120% 90% at 50% 40%,#0b1016 0%,#06080b 70%)}
+#gl,#flat{position:absolute;inset:0;width:100%;height:100%;display:block}
+#flat{display:none} .no3d #flat{display:block} .no3d #gl{display:none}
+.boot{position:absolute;inset:0;background:url(media/field.webp) center/cover no-repeat;opacity:.22;filter:saturate(.6) blur(1px)}
+.ready .boot{transition:opacity 1.2s ease;opacity:0}
+.intro{position:absolute;left:0;right:0;top:0;padding-top:calc(env(safe-area-inset-top,0px) + 76px);z-index:3;pointer-events:none}
+.intro .eyebrow{font:600 11px/1.4 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--ink2);margin:0 0 14px}
+.intro h1{font:700 clamp(30px,5.4vw,60px)/1.02 var(--disp);letter-spacing:-.022em;margin:0;max-width:14.5em;text-wrap:balance;text-shadow:0 2px 30px rgba(0,0,0,.65)}
+.intro .sub{font:400 clamp(15px,1.7vw,19px)/1.45 var(--sans);color:var(--ink2);margin:16px 0 0;max-width:36em;text-wrap:balance;text-shadow:0 1px 18px rgba(0,0,0,.8)}
+.intro .by{font:500 13px/1.5 var(--sans);color:var(--ink3);margin:14px 0 0}
+.intro .by b{color:var(--ink2);font-weight:600}
+.cue{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;
+  font:600 11px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--ink2);z-index:3}
+.cue i{width:1px;height:38px;background:linear-gradient(var(--ink2),transparent);animation:cue 2.2s ease-in-out infinite}
+@keyframes cue{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+.dcap{position:absolute;left:max(18px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 30px);max-width:min(440px,calc(100vw - 36px));z-index:3;
+  opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .5s ease;pointer-events:none}
+.dcap.on{opacity:1;transform:none}
+.dcap .k{font:600 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin:0 0 9px;display:flex;gap:10px;align-items:center}
+.dcap .k span{color:var(--ink2)}
+.dcap h3{font:700 clamp(21px,2.6vw,30px)/1.1 var(--disp);letter-spacing:-.015em;margin:0 0 8px;text-shadow:0 2px 20px rgba(0,0,0,.8)}
+.dcap p{margin:0;color:var(--ink2);font-size:14.5px;line-height:1.5;text-shadow:0 1px 14px rgba(0,0,0,.95)}
+.dcap .card{background:linear-gradient(180deg,rgba(7,9,13,.0),rgba(7,9,13,.0));}
+.rail{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;z-index:3}
+.rail li{display:flex;align-items:center;gap:9px;justify-content:flex-end;font:600 10px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);transition:color .4s}
+.rail li::after{content:"";width:7px;height:7px;border-radius:50%;border:1px solid var(--ink3);transition:all .4s}
+.rail li.on{color:var(--ink)} .rail li.on::after{background:var(--ink);border-color:var(--ink)}
+.scale{position:absolute;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 34px);z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:6px;opacity:0;transition:opacity .4s}
+.scale.on{opacity:1}
+.scale i{display:block;height:3px;background:var(--ink);border-radius:2px;box-shadow:0 0 12px rgba(0,0,0,.9)}
+.scale b{font:600 12px/1 var(--mono);color:var(--ink);text-shadow:0 1px 8px #000}
+@media (max-width:700px){ .rail li{font-size:0;gap:0} .rail{gap:10px} .dcap{bottom:calc(env(safe-area-inset-bottom,0px) + 70px)} .scale{bottom:calc(env(safe-area-inset-bottom,0px) + 24px)} }
 
-/* finding */
-.claim{display:grid;grid-template-columns:1fr;gap:0;margin:6px 0 14px}
-.area{border:3px solid var(--c);border-radius:12px;padding:12px 14px 6px;background:color-mix(in srgb,var(--c) 7%,#fff)}
-.area h3{margin:0 0 6px;font-size:21px;line-height:1.2;color:var(--c);text-align:center;font-weight:800}
-.row{display:grid;grid-template-columns:38px 30px 1fr;align-items:start;gap:8px;padding:10px 0;border-top:1px solid color-mix(in srgb,var(--c) 22%,#fff)}
-.row:first-of-type{border-top:0}
-.row.faint{opacity:.55}
-.cell{display:flex;flex-direction:column;align-items:center;font-weight:800;font-size:13px;color:var(--tc)}
-.cell svg{display:block}
-.dir{display:flex;justify-content:center;padding-top:2px}
-.row .w{font-weight:750;font-size:16px;line-height:1.25;margin:0 0 2px}
-.row .d{font-size:13.5px;color:var(--ink2);line-height:1.45;margin:0}
-.row .d b{color:var(--ink);font-weight:700}
-.link{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 0;color:var(--red);font-weight:800;font-size:14px;line-height:1.2;text-align:left}
-.link svg{flex:none}
-.key{background:var(--box);border-radius:10px;padding:12px 14px;font-size:15px;line-height:1.5}
-.key b{color:var(--navy)}
-@media (min-width:660px){
-  .claim{grid-template-columns:1fr 124px 1fr;align-items:stretch}
-  .link{flex-direction:column;text-align:center;padding:0 6px}
-  .link .down{display:none}
+/* ---------- the trial */
+#trial .stage{background:var(--bg)}
+.inst{height:100%;display:grid;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 58px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(16px,env(safe-area-inset-left,0px));
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  grid-template-areas:"head head" "cam cam" "field cap" "tr tr" "chips chips";max-width:1320px;margin:0 auto}
+.ihead{grid-area:head;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.tag{font:600 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin:0 0 6px}
+.ihead h2{font:700 clamp(17px,2.2vw,26px)/1.15 var(--disp);letter-spacing:-.01em;margin:0}
+.clockbox{text-align:right;flex:none}
+#clock{font:600 clamp(26px,3.6vw,44px)/1 var(--mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.clockbox small{display:block;font:500 10.5px/1.3 var(--sans);color:var(--ink3);letter-spacing:.04em;margin-top:3px}
+#cv-cam{grid-area:cam;width:100%;aspect-ratio:8/3;border-radius:10px;background:#050608;display:block;min-width:0}
+.fieldbox{grid-area:field;min-width:0;display:flex;flex-direction:column;gap:6px}
+#cv-field{width:100%;aspect-ratio:1;border-radius:10px;background:#050608;display:block}
+.legend{font:500 11px/1.4 var(--sans);color:var(--ink2);display:flex;flex-wrap:wrap;gap:2px 10px}
+.legend span{white-space:nowrap} .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:0}
+.caps{grid-area:cap;position:relative;min-height:0;min-width:0}
+.cap{position:absolute;inset:0;opacity:0;transform:translateY(8px);transition:opacity .35s ease,transform .35s ease;pointer-events:none}
+.cap.on{opacity:1;transform:none}
+.cap .w{font:700 clamp(16px,1.9vw,22px)/1.2 var(--disp);margin:0 0 6px;letter-spacing:-.01em}
+.cap p{margin:0;font-size:clamp(13px,1.35vw,15px);line-height:1.5;color:var(--ink2)}
+.cap .w i{font-style:normal;display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.trbox{grid-area:tr;position:relative;min-height:150px;min-width:0}
+#cv-tr{position:absolute;inset:0;width:100%;height:100%;display:block}
+.chips{grid-area:chips;display:flex;gap:8px;align-items:center;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:7px;font:600 12px/1 var(--sans);color:var(--ink2);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 12px;cursor:pointer;transition:all .25s}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--c,#aab3be)}
+.chip.on{color:var(--ink);border-color:var(--c,#aab3be);background:color-mix(in srgb,var(--c,#aab3be) 16%,var(--panel))}
+#play{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line2);background:var(--ink);color:var(--bg);display:grid;place-items:center;cursor:pointer;margin-right:4px}
+#play .pa{display:none} #play.on .pa{display:block} #play.on .pl{display:none}
+@media (max-width:899px){ .caps{min-height:150px} }
+@media (min-width:900px){
+  .inst{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);column-gap:24px;
+    grid-template-rows:auto auto minmax(0,1fr) auto auto;
+    grid-template-areas:"head head" "cam field" "tr field" "tr cap" "chips chips"}
+  .fieldbox{align-self:start}
+  #cv-field{max-width:min(100%,calc(100svh - 330px));}
+  .caps{min-height:118px}
 }
-@media (max-width:659px){.link .side{display:none}}
 
-/* tables */
-.tbl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 8px;border:1px solid var(--rule);border-radius:10px}
+/* ---------- reading sections */
+.flat{padding:96px 0 40px}
+.sechead{display:flex;align-items:baseline;gap:14px;margin:0 0 18px;flex-wrap:wrap}
+.sechead h2{font:700 clamp(24px,3.2vw,38px)/1.08 var(--disp);letter-spacing:-.018em;margin:0;text-wrap:balance}
+.lead{font-size:clamp(16px,1.7vw,19px);line-height:1.55;color:var(--ink2);max-width:46em;margin:0 0 22px}
+.lead b{color:var(--ink)}
+.small{font-size:13px;color:var(--ink3);max-width:60em;line-height:1.55}
+.small b{color:var(--ink2)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin:10px 0 12px;background:var(--bg2)}
 table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{padding:9px 10px;text-align:left;border-bottom:1px solid #E6E9ED;vertical-align:top}
-td small{display:block;font-size:11.5px;color:var(--muted);font-weight:400;margin-top:2px;line-height:1.3;white-space:normal}
-@media (max-width:420px){table{font-size:13px}th,td{padding:8px 6px}th{font-size:10.5px;letter-spacing:.03em}.t{margin-left:3px;padding:0 4px}}
-th{font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:700;background:#FAFBFC}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 11px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
 tr:last-child td{border-bottom:0}
-td.n{text-align:right;white-space:nowrap}
-th.n{text-align:right}
-.t{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.04em;padding:1px 6px;border-radius:5px;border:1.5px solid var(--b);color:var(--x);background:color-mix(in srgb,var(--b) 10%,#fff);margin-left:4px}
-.t.it{--b:var(--it);--x:var(--itx)} .t.pt{--b:var(--pt);--x:var(--ptx)}
-h3.th{font-size:16px;margin:18px 0 8px;color:var(--navy)}
-h3.th span{font-weight:500;color:var(--muted);font-size:14px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td small{display:block;color:var(--ink3);font-size:11.5px;white-space:normal}
+.t{display:inline-block;font:700 10px/1 var(--sans);padding:3px 6px;border-radius:4px;margin-left:6px;vertical-align:1px}
+.t.it{background:rgba(0,191,191,.16);color:var(--it)} .t.pt{background:rgba(191,0,191,.16);color:var(--pt)}
+h3.th{font:600 15px/1.3 var(--sans);margin:26px 0 4px} h3.th span{color:var(--ink3);font-weight:400;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px}
+.card h3{font:700 17px/1.25 var(--disp);margin:0 0 8px}
+.card p{margin:0;color:var(--ink2);font-size:14.5px}
+dl{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:10px 22px;margin:0}
+dt{font-weight:600;color:var(--ink)} dd{margin:0;color:var(--ink2)}
+@media (max-width:640px){dl{grid-template-columns:1fr;gap:2px} dd{margin-bottom:12px}}
+.refs{font-size:12.5px;color:var(--ink3);margin-top:22px}
+.contact{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:18px}
+.contact .who{display:flex;flex-direction:column;margin-right:auto} .contact .who span{color:var(--ink3);font-size:13px}
+.contact a.mail{font:600 15px/1.2 var(--mono);color:var(--ink);text-decoration:none;user-select:all;word-break:break-all}
+.contact button{font:600 13px/1 var(--sans);background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:10px 16px;cursor:pointer}
+footer{padding:40px 0 calc(env(safe-area-inset-bottom,0px) + 40px);color:var(--ink3);font-size:12px;border-top:1px solid var(--line);margin-top:60px}
 
-/* next */
-.next{display:grid;grid-template-columns:1fr;gap:10px}
-@media (min-width:660px){.next{grid-template-columns:1fr 1fr}}
-.card{border:1px solid var(--rule);border-radius:12px;padding:14px 15px;background:#fff}
-.card h3{margin:0 0 6px;font-size:16.5px;line-height:1.3;color:var(--navy)}
-.card p{font-size:14.5px;color:var(--ink2);margin:0}
+/* poster map (nav.js) */
+.map{position:fixed;inset:0;z-index:60;background:rgba(3,4,6,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:grid;place-items:center;
+  padding:calc(env(safe-area-inset-top,0px) + 14px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(12px,env(safe-area-inset-left,0px))}
+.map[hidden]{display:none}
+html.maplock,html.maplock body{overflow:hidden}
+.mapin{width:min(1100px,100%);max-height:100%;overflow:auto;background:var(--bg2);border:1px solid var(--line2);border-radius:16px;padding:16px}
+.maphead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.maphead h2{font:700 20px/1.2 var(--disp);margin:0}
+.maphead .x{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
+.msvg{width:100%;height:auto;display:block}
+.msvg .paper{fill:#f4f1ea}
+.msvg .ttl{font:700 .8px var(--disp);fill:#1d1d1f}
+.msvg .col rect{fill:#2b3446} .msvg .col text{font:700 .5px var(--sans);fill:#fff}
+.msvg .rg{cursor:pointer;outline:none}
+.msvg .rg rect{fill:#e7e3da;stroke:#c9c3b6;stroke-width:.06;transition:fill .2s}
+.msvg .rg:hover rect,.msvg .rg:focus rect{fill:#fff3d6;stroke:#E0A000;stroke-width:.12}
+.msvg .rg.cur rect{fill:#dff3f3;stroke:#00a3a3;stroke-width:.14}
+.msvg .L{font:800 1.1px var(--disp);fill:#b0287a}
+.msvg .ft{font:600 .62px/1.25 var(--sans);color:#2b2f36}
+.mapnote{font-size:12.5px;color:var(--ink3);margin:10px 2px 0}
+@media (max-width:600px){ .msvg .ft{font-size:.9px} }
+/* where the question arrow sits at the end of each deck (it moves around on purpose) */
+.next{display:flex;pointer-events:none} .next .nin{pointer-events:auto}
+@media (min-width:900px){
+  .next.pos-a{right:6vw;top:44%} .next.pos-b{left:0;right:0;justify-content:center;bottom:86px} .next.pos-c{right:7vw;bottom:12%}
+  .next.pos-d{left:max(48px,4vw);bottom:11%} .next.pos-e{right:6vw;top:17%} .next.pos-f{right:6vw;bottom:13%}
+  .next.pos-g{left:0;right:0;justify-content:center;bottom:7%}
+}
+@media (max-width:899px){
+  .next{left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);justify-content:center}
+  .next.pos-b,.next.pos-e{justify-content:flex-end} .next.pos-c,.next.pos-f{justify-content:flex-start}
+  .next .nin{max-width:100%}
+  .chtext,#dive .dcap,.caps{transition:transform .5s cubic-bezier(.2,.9,.2,1),opacity .4s ease}
+  html.endnext .chtext,html.endnext #dive .dcap.on{transform:translateY(-76px)}
+}
+.ccue{z-index:3}
+/* each stop plays by itself now: no scroll hints, no separate trial play button */
+.cue,.ccue,#play{display:none!important}
+#ppbtn .i-pl{display:none} #ppbtn.paused .i-pl{display:inline} #ppbtn.paused .i-pa{display:none} #ppbtn.paused{background:var(--ink);color:var(--bg)}
+html.endnext #dive .rail{opacity:0;transition:opacity .4s}
+/* the current stop (top left) */
+.stopb{pointer-events:auto;display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line2);background:rgba(13,17,23,.72);color:var(--ink);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:999px;padding:5px 13px 5px 5px;cursor:pointer;font:600 12.5px/1 var(--sans);max-width:52vw}
+.stopb .sl{width:26px;height:26px;border-radius:50%;background:var(--cd);color:#fff;display:grid;place-items:center;font:800 13px/1 var(--disp)}
+.stopb .st{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the question at the end of each deck: huge, over a frosted blur; the next stop peeks in from the edge you pull from */
+.ask{position:fixed;inset:0;z-index:47;display:flex;padding:calc(env(safe-area-inset-top,0px) + 74px) max(22px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 96px) max(22px,env(safe-area-inset-left,0px));
+  background:rgba(6,8,12,.34);backdrop-filter:blur(28px) saturate(1.8) brightness(.62);-webkit-backdrop-filter:blur(28px) saturate(1.8) brightness(.62);
+  touch-action:none;cursor:grab;outline:none;user-select:none;-webkit-user-select:none}
+.ask:active{cursor:grabbing}
+.ask .askin{max-width:100%;will-change:transform}
+.askq{margin:0;font:800 clamp(46px,min(14vw,12.5vh),124px)/0.95 var(--disp);letter-spacing:-.04em;text-wrap:balance;max-width:9.5ch;text-shadow:0 4px 40px rgba(0,0,0,.35)}
+.askq .w{display:inline-block;will-change:transform,opacity}
+.ask.v-tl{align-items:flex-start;justify-content:flex-start} .ask.v-cl{align-items:center;justify-content:flex-start} .ask.v-bl{align-items:flex-end;justify-content:flex-start}
+.ask.v-tr{align-items:flex-start;justify-content:flex-end;text-align:right} .ask.v-cr{align-items:center;justify-content:flex-end;text-align:right} .ask.v-br{align-items:flex-end;justify-content:flex-end;text-align:right}
+.ask.v-c{align-items:center;justify-content:center;text-align:center}
+.ask.v-tr .askq,.ask.v-cr .askq,.ask.v-br .askq{margin-left:auto} .ask.v-c .askq{margin:0 auto}
+.peek{position:fixed;z-index:3;display:flex;align-items:center;gap:12px;padding:10px 20px 10px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.26);
+  background:rgba(255,255,255,.13);backdrop-filter:blur(16px) saturate(1.6);-webkit-backdrop-filter:blur(16px) saturate(1.6);color:#fff;font:700 clamp(15px,1.6vw,18px)/1.15 var(--disp);
+  box-shadow:0 10px 40px rgba(0,0,0,.35);cursor:pointer;white-space:nowrap;will-change:transform;touch-action:none}
+.peek .nl{width:clamp(44px,5.2vw,58px);height:clamp(44px,5.2vw,58px);border-radius:50%;background:var(--cd);color:#fff;display:grid;place-items:center;font:800 clamp(22px,2.6vw,28px)/1 var(--disp);box-shadow:0 0 0 5px rgba(224,71,63,.22),0 0 34px rgba(224,71,63,.6)}
+.peek[data-from="bottom"]{left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);--pi:translateX(-50%)}
+.peek[data-from="right"]{right:max(14px,env(safe-area-inset-right,0px));top:50%;--pi:translateY(-50%);flex-direction:row-reverse;padding:10px 10px 10px 20px}
+.peek[data-from="top"]{left:50%;top:calc(env(safe-area-inset-top,0px) + 62px);--pi:translateX(-50%)}
+.peek[data-from="left"]{left:max(14px,env(safe-area-inset-left,0px));top:50%;--pi:translateY(-50%)}
+.peek{transform:var(--pi)}
+/* breathing: the question leans the way you will swipe, the next stop leans in from its edge */
+@keyframes lean-up{0%,55%,100%{transform:none}25%{transform:translateY(-14px)}} @keyframes lean-left{0%,55%,100%{transform:none}25%{transform:translateX(-16px)}}
+@keyframes lean-down{0%,55%,100%{transform:none}25%{transform:translateY(14px)}} @keyframes lean-right{0%,55%,100%{transform:none}25%{transform:translateX(16px)}}
+.ask[data-dir="up"] .askin{animation:lean-up 2.6s cubic-bezier(.45,0,.2,1) 1.2s infinite} .ask[data-dir="left"] .askin{animation:lean-left 2.6s cubic-bezier(.45,0,.2,1) 1.2s infinite}
+.ask[data-dir="down"] .askin{animation:lean-down 2.6s cubic-bezier(.45,0,.2,1) 1.2s infinite} .ask[data-dir="right"] .askin{animation:lean-right 2.6s cubic-bezier(.45,0,.2,1) 1.2s infinite}
+@keyframes in-bottom{0%,55%,100%{transform:var(--pi)}25%{transform:var(--pi) translateY(-12px)}} @keyframes in-right{0%,55%,100%{transform:var(--pi)}25%{transform:var(--pi) translateX(-12px)}}
+@keyframes in-top{0%,55%,100%{transform:var(--pi)}25%{transform:var(--pi) translateY(12px)}} @keyframes in-left{0%,55%,100%{transform:var(--pi)}25%{transform:var(--pi) translateX(12px)}}
+.peek[data-from="bottom"]{animation:in-bottom 2.6s cubic-bezier(.45,0,.2,1) 1.2s infinite} .peek[data-from="right"]{animation:in-right 2.6s cubic-bezier(.45,0,.2,1) 1.2s infinite}
+.peek[data-from="top"]{animation:in-top 2.6s cubic-bezier(.45,0,.2,1) 1.2s infinite} .peek[data-from="left"]{animation:in-left 2.6s cubic-bezier(.45,0,.2,1) 1.2s infinite}
+.dragging .askin,.dragging .peek{animation:none!important}
+/* iPhone: one swipe up on the title hides Safari's bars (iPhone Safari has no full-screen for pages) */
+.starter{position:fixed;inset:0;z-index:58;background:radial-gradient(120% 90% at 50% 30%,#121820,#05070a 70%);display:flex;flex-direction:column;justify-content:center}
+.starter h1{font:800 clamp(32px,8.6vw,60px)/1.02 var(--disp);letter-spacing:-.025em;margin:12px 0 14px;text-wrap:balance}
+.starter .eyebrow{font:600 11px/1.4 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--ink2);margin:0}
+.starter .by{color:var(--ink2);margin:0}
+.starter .lift{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 34px);display:flex;flex-direction:column;align-items:center;gap:10px;font:700 13px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--ink)}
+.starter .lift i{width:46px;height:46px;border-radius:50%;border:2px solid var(--ink);position:relative;animation:lift 1.8s ease-in-out infinite}
+.starter .lift i::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;border-left:2.5px solid var(--ink);border-top:2.5px solid var(--ink);transform:translate(-50%,-25%) rotate(45deg)}
+@keyframes lift{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+html.iosbar,html.iosbar body{height:auto;overflow:visible} html.iosbar body::after{content:"";display:block;height:160vh}
+.tlab i.cur{background:#fff;color:var(--cd)} .tlab i.nx{transform:scale(1.3);transition:transform .4s}
+/* the poster tour between decks: zoom out to the real poster, find the next stop, zoom in */
+.tour{position:fixed;inset:0;z-index:52;background:#050608;overflow:hidden}
+.tpv{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.tpv img{display:block;width:var(--pw);height:var(--ph);max-width:none;box-shadow:0 30px 120px rgba(0,0,0,.8)}
+.tlab{position:absolute;inset:0}
+.tlab i{position:absolute;width:var(--ls);height:var(--ls);margin:calc(var(--ls) * -.35) 0 0 calc(var(--ls) * -.35);border-radius:50%;background:var(--cd);color:#fff;display:grid;place-items:center;
+  font:800 calc(var(--ls) * .58)/1 var(--disp);font-style:normal;box-shadow:0 0 0 calc(var(--ls) * .12) rgba(255,255,255,.9)}
+.tlab b{position:absolute;border:calc(var(--ls) * .1) solid var(--cd);border-radius:calc(var(--ls) * .3);opacity:0;box-shadow:0 0 calc(var(--ls) * 1.2) rgba(224,71,63,.7)}
+.tcap{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 58px);margin:0;text-align:center;display:flex;flex-direction:column;gap:4px;opacity:0;pointer-events:none}
+.tcap .tk{font:700 12px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--ink2)}
+.tcap .tt{font:800 clamp(24px,4.6vw,44px)/1.05 var(--disp);letter-spacing:-.02em;color:var(--ink);text-shadow:0 2px 24px #000}
+.tpath{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.tpath path{fill:none;stroke:var(--cd);stroke-linecap:round;filter:drop-shadow(0 0 8px rgba(224,71,63,.8))}
+.tlab b.cur{opacity:1!important;border-color:rgba(255,255,255,.85);box-shadow:none}
+.tcap{align-items:center} .tcap .tk,.tcap .tt{background:rgba(7,9,13,.82);border-radius:999px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.tcap .tk{padding:6px 12px} .tcap .tt{padding:4px 20px 6px}
+.tour .tpeek{background:rgba(10,12,16,.84);border-color:rgba(255,255,255,.22)}
+.tour .tpeek{opacity:0;pointer-events:none} .tour.holding .tpeek{opacity:1;pointer-events:auto} .tour.holding{touch-action:none;cursor:grab}
+.cards.big .card h3{font-size:clamp(22px,2.6vw,30px)} .cards.big .card p{font-size:clamp(16px,1.6vw,19px);color:var(--ink)}
+/* the poster map: the real poster with the stops */
+.mapimg{position:relative;border-radius:10px;overflow:hidden;background:#f4f1ea}
+.mapimg img{display:block;width:100%;height:auto}
+.mapimg .mk{position:absolute;border:2px solid rgba(224,71,63,.85);background:rgba(224,71,63,.08);border-radius:6px;padding:0;cursor:pointer}
+.mapimg .mk i{position:absolute;left:-10px;top:-10px;width:26px;height:26px;border-radius:50%;background:var(--cd);color:#fff;display:grid;place-items:center;font:800 13px/1 var(--disp);font-style:normal;box-shadow:0 0 0 2px #fff}
+.mapimg .mk.cur{background:rgba(224,71,63,.22);border-width:3px}
+.mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:10px}
+.ml2{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 9px;color:var(--ink);font:600 13px/1.2 var(--sans);cursor:pointer;text-align:left}
+.ml2 i{width:22px;height:22px;border-radius:50%;background:var(--cd);color:#fff;display:grid;place-items:center;font:800 12px/1 var(--disp);font-style:normal;flex:none}
+.ml2.cur{border-color:var(--cd)}
+.intro .hint{display:inline-flex;align-items:center;gap:9px;margin:20px 0 0;font:600 14px/1.35 var(--sans);color:var(--ink);background:rgba(224,71,63,.14);border:1px solid rgba(224,71,63,.5);border-radius:999px;padding:8px 14px}
+.intro .hint::before{content:"A";width:22px;height:22px;flex:none;border-radius:50%;background:var(--cd);color:#fff;display:grid;place-items:center;font:800 12px/1 var(--disp)}
+.top{z-index:49} .segs{z-index:49}
+/* chapters (charts.js) */
+.ch .stage{background:var(--bg)}
+.chc{position:absolute;inset:0;width:100%;height:100%;display:block}
+.chtext{position:absolute;z-index:2;left:max(18px,env(safe-area-inset-left,0px));right:max(18px,env(safe-area-inset-right,0px));
+  bottom:calc(env(safe-area-inset-bottom,0px) + 18px);height:min(30vh,230px)}
+.chtext .tag{position:absolute;top:-22px;left:0}
+.step{position:absolute;inset:0 0 auto 0;opacity:0;transform:translateY(10px);transition:opacity .14s ease,transform .14s ease;pointer-events:none}
+.step.on{opacity:1;transform:none;transition:opacity .3s ease .16s,transform .3s ease .16s}  /* one line at a time: the old one clears before the new one comes in */
+#ch-question .step h3{font-size:clamp(24px,3.1vw,44px)}  /* stop A: the A1 -> A2 animation (a1a2.js) */
+@media (min-width:900px){ #ch-question .chtext{width:min(33vw,500px);left:max(40px,env(safe-area-inset-left,0px))} }
+.step h3{font:700 clamp(21px,2.6vw,32px)/1.12 var(--disp);letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance}
+.step p{margin:0;color:var(--ink2);font-size:clamp(14px,1.35vw,16px);line-height:1.55;max-width:34em}
+.step p b{color:var(--ink)}
+@media (min-width:900px){
+  .chtext{left:max(48px,env(safe-area-inset-left,0px));right:auto;width:min(33vw,420px);top:50%;bottom:auto;height:260px;transform:translateY(-40%)}
+}
+@media (prefers-reduced-motion: reduce){ .cue i{animation:none} .dcap,.cap{transition:none} }
 
-/* methods */
-dl{margin:0}
-dt{font-weight:700;font-size:14.5px;color:var(--navy);margin-top:10px}
-dd{margin:2px 0 0;font-size:14.5px;color:var(--ink2)}
-.refs{font-size:13.5px;color:var(--muted);margin-top:14px}
-
-/* contact */
-.contact{border:1px solid var(--rule);border-radius:12px;padding:14px 15px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
-.contact .who{flex:1 1 260px;min-width:0}
-.contact .who b{display:block;font-size:16px}
-.contact .who span{font-size:14px;color:var(--ink2)}
-.mail{font-size:15px;font-weight:650;color:var(--s1);word-break:break-all}
-.copy{font:inherit;font-size:13.5px;font-weight:650;padding:8px 12px;min-height:38px;border-radius:8px;border:1px solid var(--rule);background:#fff;color:var(--slate);cursor:pointer}
-footer{margin:28px 0 0;padding:16px 0 26px;border-top:1px solid var(--rule);font-size:12.5px;color:var(--muted);line-height:1.5}
+/* ============================================================ the quick page (quick.js), MAIN·25b 2026-12-04 */
+.quick .segs,.quick .top,.quick #prevbtn,.quick #ask,.quick #tour,.quick #starter,.quick #fly,.quick #reference{display:none!important}
+.quick .scroller{overflow:hidden!important;touch-action:none}
+.quick .chtext,.quick .ccue,.quick .dcap,.quick .rail,.quick .cue,.quick .intro,.quick .chips,.quick .caps,.quick .ihead>div:first-child{display:none!important}
+.quick .inst{padding-top:calc(env(safe-area-inset-top,0px) + 70px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}
+.quick .scale{bottom:calc(env(safe-area-inset-bottom,0px) + 100px)!important}
+.qlab{position:fixed;z-index:60;left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 12px);
+  display:flex;align-items:center;gap:12px;pointer-events:none}
+.qlab .k{flex:none;width:38px;height:38px;border-radius:50%;background:var(--cd);color:#fff;display:grid;place-items:center;font:800 19px/1 var(--disp);box-shadow:0 0 0 2px rgba(255,255,255,.9)}
+.qlab .t{font:700 clamp(17px,2.2vw,26px)/1.2 var(--disp);letter-spacing:-.01em;color:var(--ink);text-wrap:balance;background:rgba(7,9,13,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:6px 12px;border-radius:12px}
+.dock{position:fixed;z-index:60;left:0;right:0;bottom:0;padding:10px max(10px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(10px,env(safe-area-inset-left,0px));
+  display:flex;gap:6px;justify-content:center;overflow-x:auto;scrollbar-width:none;
+  background:linear-gradient(to top,rgba(7,9,13,.96) 55%,rgba(7,9,13,0));-webkit-tap-highlight-color:transparent}
+.dock::-webkit-scrollbar{display:none}
+.dock button{--p:0;position:relative;flex:0 0 auto;width:min(46px,calc((100vw - 74px) / 10));aspect-ratio:1;border-radius:50%;border:0;padding:0;cursor:pointer;
+  background:rgba(255,255,255,.07);color:var(--ink);font:800 17px/1 var(--disp);display:grid;place-items:center;transition:transform .15s ease,background .2s ease;touch-action:manipulation}
+.dock button i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--cd) calc(var(--p) * 360deg),rgba(255,255,255,.14) 0);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px))}
+.dock button b{position:relative}
+.dock button:active{transform:scale(.9)}
+.dock button.on{background:var(--cd);color:#fff}
+.dock button.on i{background:conic-gradient(#fff calc(var(--p) * 360deg),rgba(255,255,255,.3) 0)}
+.dock button.done{background:rgba(224,71,63,.28);color:#fff}
+.dock button.nudge{animation:nudge 1.6s ease-in-out 0.6s 3}
+@keyframes nudge{0%,100%{transform:none;box-shadow:none}50%{transform:translateY(-3px);box-shadow:0 0 0 2px rgba(224,71,63,.75)}}
+@media (min-width:900px){ .dock{gap:10px} .dock button{width:52px;font-size:19px} }
+.qintro[hidden],.qlab[hidden]{display:none!important}
+.qlab.big .t{font-size:clamp(30px,8.4vw,58px);line-height:1.08;letter-spacing:-.02em;padding:8px 14px}   /* B: brief and huge, built up with the trace */
+.quick[data-clip="B"] .inst{padding-top:calc(env(safe-area-inset-top,0px) + 132px)}
+@media (min-width:900px){ .quick[data-clip="B"] .inst{padding-top:calc(env(safe-area-inset-top,0px) + 104px)} }
+.quick[data-clip="B"] .legend span:nth-child(1) i{background:#E0722A!important} .quick[data-clip="B"] .legend span:nth-child(2) i{background:#5d9be0!important}
+.quick .legend span:nth-child(3){display:none}   /* cells outside both areas stay grey; their name is lab detail (NB·43) */
+.qintro{position:fixed;z-index:55;inset:0;display:grid;place-items:center;padding:24px;background:rgba(7,9,13,.72);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);pointer-events:none}
+.qintro .in{max-width:620px;text-align:left}
+.qintro .ey{font:600 12px/1.3 var(--mono,ui-monospace,monospace);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3,#6f7986);margin:0 0 12px}
+.qintro h1{font:800 clamp(26px,4.2vw,46px)/1.08 var(--disp);letter-spacing:-.02em;margin:0 0 12px}
+.qintro .by{margin:0 0 22px;color:var(--ink2)}
+.qintro .how{display:flex;align-items:center;gap:12px;font:700 clamp(17px,2.2vw,22px)/1.3 var(--disp);color:var(--ink)}
+.qintro .how i{flex:none;width:34px;height:34px;border-radius:50%;background:var(--cd);color:#fff;display:grid;place-items:center;font:800 16px/1 var(--disp);font-style:normal;box-shadow:0 0 0 2px #fff}
+.qintro .how2{margin:10px 0 0 46px;color:var(--ink2);font-size:15px}
+@media (prefers-reduced-motion: reduce){ .dock button.nudge{animation:none} }
 </style>
 </head>
-<body>
+<body class="quick">
 
-<header>
-  <div class="wrap">
-    <p class="eyebrow">Poster &middot; 32nd Annual Neuroscience Poster Session &middot; UTHealth Houston &middot; 5 December 2026</p>
-    <h1>Cortical <span class="cd">corollary discharge</span> circuits for coordinated dexterous movement</h1>
-    <p class="sub">Projection&#8209;neuron&#8209;type resolution in a frontal lateral motor cortex (<span class="fl">FLMo</span>) &rarr; S1&#8209;mouth&#8209;touch (<span class="s1">S1Oro</span>) circuit</p>
-    <p class="by"><b>Mohanad El&#8209;Sobky</b> &amp; Hemanth Mohan &middot; Department of Neurobiology &amp; Anatomy, UTHealth Houston</p>
-    <nav class="jump" aria-label="Sections"><a href="#trial">Trial video</a><a href="#finding">Finding</a><a href="#stats">Statistics</a><a href="#next">Next</a><a href="#methods">Methods</a><a href="#contact">Contact</a></nav>
+<div class="segs" aria-hidden="true"></div>
+<div class="top">
+  <button class="stopb" id="stopb" type="button" aria-label="Current stop on the poster; open the poster map"><b class="sl">A</b><span class="st">Self-made touch</span></button>
+  <div class="tray" id="tray" aria-label="What you have seen so far"></div>
+  <div class="tbtns">
+  <button class="iconbtn" id="ppbtn" type="button" aria-label="Pause"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path class="i-pa" d="M4.5 3h2.4v10H4.5zM9.1 3h2.4v10H9.1z" fill="currentColor"/><path class="i-pl" d="M5 2.8v10.4L13.2 8z" fill="currentColor"/></svg></button>
+  <button class="iconbtn" id="fsbtn" type="button" aria-label="Full screen" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path class="fo" d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path class="fi" d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="mapbtn" id="mapbtn" type="button" aria-haspopup="dialog" aria-controls="map"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2" width="4" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="6.5" y="2" width="4" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="11.5" y="2" width="3" height="5.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="11.5" y="8.5" width="3" height="5.5" rx="1" fill="currentColor"/></svg><span class="ml">Poster map</span></button>
   </div>
-</header>
+</div>
+<button class="prevbtn" id="prevbtn" type="button" hidden><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span></button>
+<div class="ask" id="ask" hidden tabindex="0" aria-label="Swipe to go to the next stop on the poster">
+  <div class="askin"><h2 class="askq"></h2></div>
+  <button class="peek" type="button" tabindex="-1"><b class="nl"></b><span class="nt"></span></button>
+</div>
+<div class="tour" id="tour" hidden aria-hidden="true"><div class="tpv"><img alt="" decoding="async"><svg class="tpath" aria-hidden="true"><path/></svg><div class="tlab"></div></div>
+  <p class="tcap"><span class="tk">Now on the poster</span><span class="tt"></span></p>
+  <button class="peek tpeek" type="button" tabindex="-1"><b class="nl"></b><span class="nt"></span></button></div>
+<div class="starter" id="starter" hidden><div class="wrap"><p class="eyebrow">Poster · 32nd Annual Neuroscience Poster Session</p>
+  <h1>Cortical <span class="cd">corollary discharge</span> circuits for coordinated dexterous movement</h1>
+  <p class="by"><b>Mohanad El&#8209;Sobky</b> &amp; Hemanth Mohan</p></div><div class="lift"><i></i><span>Swipe up</span></div></div>
+<div class="fly" id="fly" aria-hidden="true"></div>
 
-<main>
-<section id="trial"><div class="wrap">
-  <div class="bar"><h2>See it happen: one trial, the mouse and its neurons</h2></div>
-  <figure class="clip paused" id="clip">
-    <video id="v" src="media/trial.mp4" poster="media/trial.jpg" autoplay muted loop playsinline preload="auto" width="1280" height="720"
-      aria-label="One feeding trial at half speed: side and front cameras above, the activity of FLMo and S1Oro neurons below"></video>
-    <span class="big" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M8 4.5v17l14-8.5z" fill="#fff"/></svg></span>
-  </figure>
-  <div class="ctl">
-    <button type="button" class="ib" id="pp" aria-label="Play"><svg class="i-play" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 2.5v13l11-6.5z" fill="currentColor"/></svg><svg class="i-pause" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 2.5h3.6v13H4zM10.4 2.5H14v13h-3.6z" fill="currentColor"/></svg></button>
-    <div class="track" id="track" role="slider" tabindex="0" aria-label="Position in the trial, seconds from pellet in mouth" aria-valuemin="-2.5" aria-valuemax="5" aria-valuenow="-2.5">
-      <div class="rail"></div><div class="fill" id="fill"></div><div id="ticks"></div><div class="knob" id="knob"></div>
+<div class="qintro" id="qintro"><div class="in">
+  <p class="ey">Poster · 32nd Annual Neuroscience Poster Session</p>
+  <h1>Cortical <span class="cd">corollary discharge</span> circuits for coordinated dexterous movement</h1>
+  <p class="by"><b>Mohanad El&#8209;Sobky</b> &amp; Hemanth Mohan</p>
+  <p class="how"><i>A</i>Tap the red letter Mo points to</p>
+  <p class="how2">Each letter is that part of the poster, moving.</p>
+</div></div>
+<div class="qlab" id="qlab" hidden aria-live="polite"><span class="k"></span><span class="t"></span></div>
+<nav class="dock" id="dock" aria-label="Parts of the poster"></nav>
+<main id="decks">
+<!-- ======================================================================================= the trial -->
+<section id="trial" class="deck" aria-label="One trial, scroll to move through time">
+ <div class="scroller" tabindex="-1"><div class="spacer" style="--h:1150">
+  <div class="stage">
+    <div class="inst">
+      <div class="ihead">
+        <div><p class="tag">Stop B · the task</p><h2>One trial: the mouse and its neurons</h2></div>
+        <div class="clockbox"><div id="clock">&minus;2.50</div><small>s from pellet in mouth</small></div>
+      </div>
+      <canvas id="cv-cam" aria-label="Side and front cameras"></canvas>
+      <div class="fieldbox">
+        <canvas id="cv-field" aria-label="The two-photon field, each neuron lit by its activity"></canvas>
+        <div class="legend"><span><i style="background:var(--fl)"></i>FLMo IT · 51</span><span><i style="background:var(--s1t)"></i>S1Oro IT · 22</span><span><i style="background:#8c95a1"></i>outside both areas · 29</span></div>
+      </div>
+      <div class="caps" aria-live="polite">
+        <div class="cap" data-k="start"><p class="w">One real trial</p><p>Scroll through time.</p></div>
+        <div class="cap" data-k="to-lick"><p class="w">Food on the way</p></div>
+        <div class="cap" data-k="lick to-pim"><p class="w"><i style="background:var(--lick)"></i>Licking: both surge</p></div>
+        <div class="cap" data-k="pim to-lift"><p class="w"><i style="background:var(--pim)"></i>Pellet in mouth: both peak</p></div>
+        <div class="cap" data-k="lift to-first first to-bite1"><p class="w"><i style="background:var(--lift)"></i>Hands lift: both drop</p></div>
+        <div class="cap" data-k="bite1 to-bite2 bite2 to-bite3 bite3 to-end end"><p class="w">Each bite: <span class="fl">FLMo</span> climbs, <span class="s1">S1Oro</span> stays flat</p></div>
+      </div>
+      <div class="trbox"><canvas id="cv-tr" aria-label="Activity traces, FLMo above, S1Oro below"></canvas></div>
+      <div class="chips" role="group" aria-label="Jump to a moment">
+        <button id="play" type="button" aria-label="Play the trial"><svg class="pl" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9.5-5.5z" fill="currentColor"/></svg><svg class="pa" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 2h3v10H3zM8 2h3v10H8z" fill="currentColor"/></svg></button>
+        <button class="chip" type="button" data-go="lick" data-k="lick" style="--c:var(--lick)"><i></i>Lick bout</button>
+        <button class="chip" type="button" data-go="pim" data-k="pim" style="--c:var(--pim)"><i></i>Pellet in mouth</button>
+        <button class="chip" type="button" data-go="lift" data-k="lift" style="--c:var(--lift)"><i></i>Hand lift</button>
+        <button class="chip" type="button" data-go="first" data-k="first" style="--c:#cfd5dc"><i></i>First bite</button>
+        <button class="chip" type="button" data-go="bite1" data-k="bite1 bite2 bite3" style="--c:#8c95a1"><i></i>Later bites</button>
+      </div>
     </div>
-    <button type="button" class="ib" id="fs" aria-label="Full screen"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2.5 7V2.5H7M11 2.5h4.5V7M15.5 11v4.5H11M7 15.5H2.5V11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
-  <div class="moments" id="moments" role="group" aria-label="Jump to a moment in the trial">
-    <button type="button" data-t="-0.45" style="--c:var(--lick)"><em>Lick bout starts</em><span>&minus;0.45&nbsp;s</span></button>
-    <button type="button" data-t="0" style="--c:var(--pim)"><em>Pellet in mouth</em><span>0&nbsp;s</span></button>
-    <button type="button" data-t="0.92" style="--c:var(--lift)"><em>Hand lift</em><span>+0.92&nbsp;s</span></button>
-    <button type="button" data-t="1.45" style="--c:var(--bite)"><em>First grasp&#8209;and&#8209;bite</em><span>+1.45&nbsp;s</span></button>
-    <button type="button" class="wide" data-t="1.94" data-also="3.02,4.49" style="--c:var(--later)"><em>Later bites</em><span>+1.94, +3.02, +4.49&nbsp;s</span></button>
+</div></div>
+</section>
+
+<!-- ======================================================================================= the zoom-out -->
+<section id="dive" class="deck" aria-label="From the neurons out to the mouse">
+ <div class="scroller" tabindex="-1"><div class="spacer" style="--h:520">
+  <div class="stage">
+    <div class="boot" aria-hidden="true"></div>
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <canvas id="flat" aria-hidden="true"></canvas>
+    <div class="cue" aria-hidden="true">Scroll<i></i></div>
+
+    <div class="dcap" data-a="0.0" data-b="0.17"><p class="k">C <span>Inside the brain</span></p>
+      <h3>An <span class="s1">S1Oro</span> field, neurons firing</h3></div>
+    <div class="dcap" data-a="0.17" data-b="0.30"><p class="k">C <span>Rising</span></p>
+      <h3>Up to the brain&rsquo;s surface</h3></div>
+    <div class="dcap" data-a="0.30" data-b="0.48"><p class="k">C <span>The surface</span></p>
+      <h3>Every field in this mouse</h3><p><span class="s1">S1Oro</span> blue, <span class="fl">FLMo</span> orange</p></div>
+    <div class="dcap" data-a="0.48" data-b="0.64"><p class="k">C <span>The window</span></p>
+      <h3>A 3&nbsp;mm glass window</h3></div>
+    <div class="dcap" data-a="0.64" data-b="1.01"><p class="k">C <span>The head bar</span></p>
+      <h3>Head still, hands free</h3></div>
+
+    <ol class="rail" aria-hidden="true"><li>Field</li><li>Rise</li><li>Surface</li><li>Window</li><li>Head bar</li></ol>
+    <div class="scale" aria-hidden="true"><i></i><b>100 µm</b></div>
   </div>
-  <p class="cap">One feeding trial, played at half speed. <b>Top:</b> side and front cameras. <b>Bottom:</b> average activity (&Delta;F/F) of the IT neurons imaged at the same moment in <span class="fl">FLMo (orange, 51&nbsp;neurons)</span> and <span class="s1">S1Oro (blue, 22&nbsp;neurons)</span>, recorded together in one two&#8209;photon field at 30&nbsp;frames/s. The black line marks the current moment; times are relative to the pellet reaching the mouth. Tap a moment above to jump to it.</p>
-  <details>
-    <summary>How this trial was chosen</summary>
-    <p>Candidates were trials with the full sequence (lick bout, pellet in mouth, hand lift) and at least three later bites, from the two sessions in which both areas were imaged in the same field: 42 trials. Of these, 14 showed a clear response in both areas (a peak at least 10 times the trial&rsquo;s own baseline noise). This trial&rsquo;s activity matched the average of its session&rsquo;s other trials most closely in both areas (Pearson r&nbsp;=&nbsp;0.84 in S1Oro and 0.73 in FLMo), and both cameras show each step of the sequence clearly.</p>
-  </details>
+ </div></div>
+</section>
+
+<!-- chapter decks (charts.js) go here -->
+
+<section id="reference" class="deck deck-read" aria-label="Statistics, next experiments, methods and contact">
+ <div class="scroller" tabindex="-1">
+<!-- ======================================================================================= reading sections -->
+<section id="next" class="flat"><div class="wrap">
+  <p class="tag">Stop H · next (in progress)</p>
+  <div class="sechead"><h2>How we will test it</h2></div>
+  <div class="cards big">
+    <div class="card"><h3>Trace it</h3><p>Which FLMo neurons reach S1Oro?</p></div>
+    <div class="card"><h3>Silence FLMo</h3><p>Does the S1Oro drop vanish?</p></div>
+  </div>
+  <p class="small">Retrograde tracer from S1Oro; chemogenetic silencing (hM4Di + DCZ) while imaging S1Oro.</p>
 </div></section>
 
-<section id="finding"><div class="wrap">
-  <div class="bar"><h2>The finding</h2></div>
-  <p class="lead">After the hands lift food to the mouth, <b>IT neurons in FLMo increase their activity while PT neurons in S1Oro decrease theirs.</b> This pattern fits a corollary&#8209;discharge signal: a copy of the motor command that could reduce the response to touch the animal produces itself.</p>
-
-  <div class="claim">
-    <div class="area" style="--c:var(--fl)">
-      <h3>FLMo</h3>
-      <div class="row">
-        <div class="cell" style="--tc:var(--it)"><svg width="22" height="30" viewBox="0 0 22 30" aria-hidden="true"><path d="M11 1v12" stroke="#00BFBF" stroke-width="3"/><path d="M2 27 11 12l9 15z" fill="#00BFBF"/></svg>IT</div>
-        <div class="dir"><svg width="22" height="34" viewBox="0 0 22 34" aria-label="increase"><path d="M11 32V8" stroke="#00BFBF" stroke-width="5" stroke-linecap="round"/><path d="M2 12 11 1l9 11z" fill="#00BFBF"/></svg></div>
-        <div><p class="w">Rise, stay up</p><p class="d">median across mice <b>+3.1%</b> &middot; <b>7 of 8 mice above 0</b> &middot; 4,679 neurons</p></div>
-      </div>
-      <div class="row faint">
-        <div class="cell" style="--tc:var(--pt)"><svg width="22" height="30" viewBox="0 0 22 30" aria-hidden="true"><path d="M11 1v12" stroke="#BF00BF" stroke-width="3"/><path d="M2 27 11 12l9 15z" fill="#BF00BF"/></svg>PT</div>
-        <div class="dir"><svg width="22" height="26" viewBox="0 0 22 26" aria-label="slight decrease"><path d="M11 2v14" stroke="#BF00BF" stroke-width="4" stroke-linecap="round"/><path d="M3 14l8 10 8-10z" fill="#BF00BF"/></svg></div>
-        <div><p class="w">Dip slightly</p><p class="d">median across mice <b>&minus;1.8%</b> &middot; 4 of 4 mice below 0 &middot; 1,212 neurons</p></div>
-      </div>
-    </div>
-
-    <div class="link">
-      <svg class="side" width="96" height="86" viewBox="0 0 96 86" aria-hidden="true"><path d="M6 10 80 72" stroke="#D93A3A" stroke-width="6" stroke-dasharray="11 7" stroke-linecap="round"/><path d="M90 81 66 76l17-17z" fill="#D93A3A"/></svg>
-      <svg class="down" width="26" height="54" viewBox="0 0 26 54" aria-hidden="true"><path d="M13 3v36" stroke="#D93A3A" stroke-width="6" stroke-dasharray="9 6" stroke-linecap="round"/><path d="M2 38l11 15 11-15z" fill="#D93A3A"/></svg>
-      <span>proposed corollary discharge<br>FLMo IT &rarr; S1Oro PT</span>
-    </div>
-
-    <div class="area" style="--c:var(--s1)">
-      <h3>S1Oro</h3>
-      <div class="row faint">
-        <div class="cell" style="--tc:var(--it)"><svg width="22" height="30" viewBox="0 0 22 30" aria-hidden="true"><path d="M11 1v12" stroke="#00BFBF" stroke-width="3"/><path d="M2 27 11 12l9 15z" fill="#00BFBF"/></svg>IT</div>
-        <div class="dir"><svg width="26" height="30" viewBox="0 0 26 30" aria-label="no clear change"><path d="M3 15h20" stroke="#00BFBF" stroke-width="6" stroke-linecap="round"/></svg></div>
-        <div><p class="w">Stay near baseline</p><p class="d">median across mice <b>&minus;0.8%</b> &middot; 4 of 5 mice slightly below &middot; 1,418 neurons</p></div>
-      </div>
-      <div class="row">
-        <div class="cell" style="--tc:var(--pt)"><svg width="22" height="30" viewBox="0 0 22 30" aria-hidden="true"><path d="M11 1v12" stroke="#BF00BF" stroke-width="3"/><path d="M2 27 11 12l9 15z" fill="#BF00BF"/></svg>PT</div>
-        <div class="dir"><svg width="22" height="34" viewBox="0 0 22 34" aria-label="decrease"><path d="M11 2v24" stroke="#BF00BF" stroke-width="5" stroke-linecap="round"/><path d="M2 22l9 11 9-11z" fill="#BF00BF"/></svg></div>
-        <div><p class="w">Fall, stay down</p><p class="d">median across mice <b>&minus;7.3%</b> &middot; <b>3 of 3 mice below 0</b> &middot; 1,034 neurons</p></div>
-      </div>
-    </div>
-  </div>
-
-  <p class="key"><b>FLMo IT vs S1Oro PT, across mice:</b> every FLMo IT mouse sat above every S1Oro PT mouse (exact two&#8209;sided Mann&ndash;Whitney U&nbsp;=&nbsp;24, p&nbsp;=&nbsp;0.012; 8 vs 3 mice).</p>
-  <p class="small">Measure: each neuron&rsquo;s mean &Delta;F/F from 0.5 to 4&nbsp;s after hand lift, relative to the quiet first 1.2&nbsp;s of the same trial (0&nbsp;=&nbsp;no change). Each mouse is the median of its neurons. All sessions recorded at 30&nbsp;frames/s.</p>
-</div></section>
-
-<section id="stats"><div class="wrap">
-  <div class="bar"><h2>Statistics behind the poster</h2></div>
+<section id="stats" class="flat"><div class="wrap">
+  <p class="tag">The numbers behind the poster</p>
+  <div class="sechead"><h2>Statistics behind the poster</h2></div>
   <h3 class="th">Every mouse <span>(unit = mouse; value = the median of its neurons)</span></h3>
   <div class="tbl"><table>
     <thead><tr><th>Group</th><th class="n">Mice</th><th class="n">Median</th><th>Direction</th><th class="n">p</th></tr></thead>
@@ -247,7 +505,6 @@ footer{margin:28px 0 0;padding:16px 0 26px;border-top:1px solid var(--rule);font
   </table></div>
   <p class="small">Median: of the mice&rsquo;s values (&Delta;F/F, %). Each group against zero: exact two&#8209;sided Wilcoxon signed&#8209;rank test. With 3, 4 or 5 mice this test cannot reach p&nbsp;&lt;&nbsp;0.05 even when every mouse changes in the same direction (lowest possible p: 0.25, 0.125 and 0.0625), so for those groups the direction across mice is reported.</p>
   <p class="small"><b>FLMo IT vs S1Oro PT:</b> difference between the group medians +10.39 percentage points; exact two&#8209;sided Mann&ndash;Whitney U&nbsp;=&nbsp;24, p&nbsp;=&nbsp;0.012 (8 vs 3 mice). U&nbsp;=&nbsp;24&nbsp;=&nbsp;8&nbsp;&times;&nbsp;3 means complete separation, and 0.012 is the lowest p this test can give with these group sizes.</p>
-
   <h3 class="th">Every neuron in one example session <span>(unit = neuron)</span></h3>
   <div class="tbl"><table>
     <thead><tr><th>Group</th><th class="n">Neurons</th><th class="n">Median</th><th class="n">p</th></tr></thead>
@@ -259,117 +516,37 @@ footer{margin:28px 0 0;padding:16px 0 26px;border-top:1px solid var(--rule);font
     </tbody>
   </table></div>
   <p class="small">Median: of the neurons&rsquo; values (&Delta;F/F, %). Two&#8209;sided Wilcoxon signed&#8209;rank test against zero. Neurons from one session are not independent samples of the population, so these tests describe the example sessions shown on the poster; the across&#8209;mouse tests above carry the claim.</p>
+  <p class="small">Measure: each neuron&rsquo;s mean &Delta;F/F from 0.5 to 4&nbsp;s after hand lift, relative to the quiet first 1.2&nbsp;s of the same trial (0&nbsp;=&nbsp;no change). Each mouse is the median of its neurons. All sessions recorded at 30&nbsp;frames/s.</p>
 </div></section>
 
-<section id="next"><div class="wrap">
-  <div class="bar"><h2>Next experiments</h2><span class="tag">In progress</span></div>
-  <div class="next">
-    <div class="card">
-      <h3>Which FLMo neurons project to S1Oro?</h3>
-      <p>A retrograde tracer injected into S1Oro labels the FLMo neurons that send axons there. Imaging these labelled neurons tests whether the cells that project to S1Oro are the ones most strongly correlated with it.</p>
-    </div>
-    <div class="card">
-      <h3>Is FLMo needed for the drop in S1Oro?</h3>
-      <p>FLMo is silenced chemogenetically (hM4Di, activated by DCZ) while S1Oro is imaged. If the S1Oro PT decrease goes away, FLMo is required for it: a direct test of cause.</p>
-    </div>
-  </div>
-</div></section>
-
-<section id="methods"><div class="wrap">
-  <div class="bar"><h2>Methods in brief</h2></div>
+<section id="methods" class="flat"><div class="wrap">
+  <p class="tag">Methods</p>
+  <div class="sechead"><h2>Methods in brief</h2></div>
   <dl>
-    <dt>Mice and cell types</dt>
-    <dd>IT neurons: PlexinD1&#8209;CreER &times; jGCaMP8m. PT neurons: Fezf2&#8209;CreER &times; jGCaMP8m. Cre activated with tamoxifen.</dd>
-    <dt>Window and areas</dt>
-    <dd>A cranial window over FLMo and S1Oro. S1Oro (face touch) and the forelimb touch area (S1FL) were located by intrinsic signal imaging, and each field was placed on the Allen atlas.</dd>
-    <dt>Imaging and behaviour</dt>
-    <dd>Two&#8209;photon calcium imaging during head&#8209;fixed feeding. A rotor delivers a food pellet; the mouse licks, takes the pellet into its mouth, lifts its hands and eats in repeated bite cycles. Side and front cameras record at 150&nbsp;frames/s; paws, nose and pellet are tracked with DeepLabCut.</dd>
-    <dt>Measure</dt>
-    <dd>&Delta;F/F relative to the first 1.2&nbsp;s of each trial; each neuron&rsquo;s mean from 0.5 to 4&nbsp;s after hand lift. Across mice, each mouse is the median of its neurons; sessions at 30&nbsp;frames/s.</dd>
-    <dt>Statistics</dt>
-    <dd>Exact two&#8209;sided Wilcoxon signed&#8209;rank tests against zero; exact two&#8209;sided Mann&ndash;Whitney U for FLMo IT vs S1Oro PT.</dd>
+    <dt>Mice and cell types</dt><dd>IT neurons: PlexinD1&#8209;CreER &times; jGCaMP8m. PT neurons: Fezf2&#8209;CreER &times; jGCaMP8m. Cre activated with tamoxifen.</dd>
+    <dt>Window and areas</dt><dd>A cranial window over FLMo and S1Oro. S1Oro (face touch) and the forelimb touch area (S1FL) were located by intrinsic signal imaging, and each field was placed on the Allen atlas.</dd>
+    <dt>Imaging and behaviour</dt><dd>Two&#8209;photon calcium imaging during head&#8209;fixed feeding. A rotor delivers a food pellet; the mouse licks, takes the pellet into its mouth, lifts its hands and eats in repeated bite cycles. Side and front cameras record at 150&nbsp;frames/s; paws, nose and pellet are tracked with DeepLabCut.</dd>
+    <dt>Measure</dt><dd>&Delta;F/F relative to the first 1.2&nbsp;s of each trial; each neuron&rsquo;s mean from 0.5 to 4&nbsp;s after hand lift. Across mice, each mouse is the median of its neurons; sessions at 30&nbsp;frames/s.</dd>
+    <dt>Statistics</dt><dd>Exact two&#8209;sided Wilcoxon signed&#8209;rank tests against zero; exact two&#8209;sided Mann&ndash;Whitney U for FLMo IT vs S1Oro PT.</dd>
+    <dt>This page</dt><dd>The opening shows real recordings: each field&rsquo;s own image (maximum projection), its neurons&rsquo; outlines and calcium signals on one typical trial (the trial closest to the session&rsquo;s average), this mouse&rsquo;s window photo (recoloured from its green&#8209;light original to tissue tones) with every field placed by its blood vessels, and the head bar drawn from its machinist drawing. The head, cement and bite bars are an illustration.</dd>
   </dl>
   <p class="refs">References (as on the poster): Allen CCFv3 (Wang et al. 2020); Straka et al. 2018; Brooks &amp; Cullen 2019; Matho et al. 2021; Ray et al. 2020; Mohan et al. 2023; An et al. 2026; DeepLabCut (Mathis et al. 2018).</p>
 </div></section>
 
-<section id="contact"><div class="wrap">
-  <div class="bar"><h2>Contact</h2></div>
+<section id="contact" class="flat"><div class="wrap">
+  <p class="tag">Contact</p>
+  <div class="sechead"><h2>Questions or ideas?</h2></div>
   <div class="contact">
-    <div class="who"><b>Mohanad El&#8209;Sobky</b><span>Mohan Lab &middot; Department of Neurobiology &amp; Anatomy &middot; UTHealth Houston</span></div>
+    <div class="who"><b>Mohanad El&#8209;Sobky</b><span>Mohan Lab · Department of Neurobiology &amp; Anatomy · UTHealth Houston</span></div>
     <a class="mail" id="mail" href="mailto:mohanad.h.elsobky@uth.tmc.edu">mohanad.h.elsobky@uth.tmc.edu</a>
-    <button class="copy" id="copy" type="button">Copy email</button>
+    <button id="copy" type="button">Copy email</button>
   </div>
 </div></section>
+<footer><div class="wrap">Unpublished data, shared for the 32nd Annual Neuroscience Poster Session, UTHealth Houston, 5 December 2026. Please do not reproduce without permission. &copy; 2026 Mohanad El&#8209;Sobky and Hemanth Mohan.</div></footer>
+ </div>
+</section>
 </main>
 
-<footer><div class="wrap">Unpublished data, shared for the 32nd Annual Neuroscience Poster Session, UTHealth Houston, 5 December 2026. Please do not reproduce without permission. &copy; 2026 Mohanad El&#8209;Sobky and Hemanth Mohan.</div></footer>
-
-<script>
-(function () {
-  // The clip shows trial time -2.5 to +5.0 s (from pellet in mouth) at half speed: video second = (trial s + 2.5) x 2.
-  var T0 = -2.5, T1 = 5.0, K = 2;
-  var D = document, v = D.getElementById("v"), clip = D.getElementById("clip"), sec = D.getElementById("trial");
-  var fill = D.getElementById("fill"), knob = D.getElementById("knob"), ticks = D.getElementById("ticks"), track = D.getElementById("track");
-  var pp = D.getElementById("pp"), fs = D.getElementById("fs");
-  var bs = [].slice.call(D.querySelectorAll("#moments button"));
-  var pct = function (t) { return ((t - T0) / (T1 - T0) * 100).toFixed(2) + "%"; };
-  var dur = function () { return isFinite(v.duration) && v.duration > 0 ? v.duration : (T1 - T0) * K; };
-  function play() { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
-  function seekTrial(t) { v.currentTime = Math.min(dur() - 0.05, Math.max(0, (t - T0) * K)); draw(); }
-  bs.forEach(function (b) {
-    var c = b.style.getPropertyValue("--c");
-    [b.dataset.t].concat(b.dataset.also ? b.dataset.also.split(",") : []).forEach(function (t) {
-      var i = D.createElement("i"); i.style.left = pct(+t); i.style.setProperty("--c", c); ticks.appendChild(i);
-    });
-    b.addEventListener("click", function () { seekTrial(+b.dataset.t - 0.4); play(); });
-  });
-  function draw() {
-    var now = Math.min(T1, Math.max(T0, T0 + (v.currentTime || 0) / K));
-    fill.style.width = pct(now); knob.style.left = pct(now);
-    track.setAttribute("aria-valuenow", now.toFixed(2));
-    var on = null; bs.forEach(function (b) { if (+b.dataset.t <= now + 1e-3) on = b; });
-    bs.forEach(function (b) { b.classList.toggle("on", b === on); });
-    var playing = !v.paused && !v.ended;
-    sec.classList.toggle("playing", playing); clip.classList.toggle("paused", !playing);
-    pp.setAttribute("aria-label", playing ? "Pause" : "Play");
-  }
-  var raf = 0;
-  function loop() { draw(); raf = v.paused ? 0 : requestAnimationFrame(loop); }
-  v.addEventListener("play", function () { if (!raf) raf = requestAnimationFrame(loop); draw(); });
-  ["timeupdate", "seeked", "pause", "loadedmetadata", "playing"].forEach(function (e) { v.addEventListener(e, draw); });
-  function toggle() { v.paused ? play() : v.pause(); }
-  pp.addEventListener("click", toggle);
-  clip.addEventListener("click", toggle);
-  // drag or tap the timeline
-  var drag = false, was = false;
-  function at(e) { var r = track.getBoundingClientRect(); seekTrial(T0 + (T1 - T0) * Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))); }
-  track.addEventListener("pointerdown", function (e) { drag = true; was = !v.paused; v.pause(); try { track.setPointerCapture(e.pointerId); } catch (x) {} at(e); });
-  track.addEventListener("pointermove", function (e) { if (drag) at(e); });
-  function end() { if (drag) { drag = false; if (was) play(); } }
-  track.addEventListener("pointerup", end); track.addEventListener("pointercancel", end);
-  track.addEventListener("keydown", function (e) {
-    var now = T0 + v.currentTime / K;
-    if (e.key === "ArrowRight") { seekTrial(now + 0.1); e.preventDefault(); }
-    else if (e.key === "ArrowLeft") { seekTrial(now - 0.1); e.preventDefault(); }
-    else if (e.key === " " || e.key === "Enter") { toggle(); e.preventDefault(); }
-  });
-  // full screen: the video itself (iPhone Safari uses its own player)
-  fs.addEventListener("click", function () {
-    if (v.requestFullscreen) v.requestFullscreen().catch(function () { if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); });
-    else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
-    else if (v.webkitRequestFullscreen) v.webkitRequestFullscreen();
-  });
-  D.addEventListener("fullscreenchange", function () { v.controls = D.fullscreenElement === v; });
-  draw();
-
-  var cp = document.getElementById("copy"), mail = document.getElementById("mail");
-  cp.addEventListener("click", function () {
-    var addr = mail.textContent;
-    function done() { cp.textContent = "Copied"; setTimeout(function () { cp.textContent = "Copy email"; }, 1600); }
-    function sel() { var r = document.createRange(); r.selectNodeContents(mail); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(addr).then(done, sel); else sel();
-  });
-})();
-</script>
+<script type="module" src="js/quick.js?v=21"></script>
 </body>
 </html>
