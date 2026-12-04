@@ -63,7 +63,7 @@ function flatView(p) {
 
 // ------------------------------------------------------------------------------------------------- chapter decks
 const chapters = {};
-try { const C = await import('./charts.js?v=17'); for (const ch of await C.build()) chapters[ch.el.id] = ch; } catch (e) { console.warn('charts', e); }
+try { const C = await import('./charts.js?v=19'); for (const ch of await C.build()) chapters[ch.el.id] = ch; } catch (e) { console.warn('charts', e); }
 
 // ------------------------------------------------------------------------------------------------- decks and stops
 const decks = $$('#decks > .deck'), ids = decks.map((d) => d.id);

@@ -8,6 +8,7 @@ const C = { it: '#00BFBF', pt: '#BF00BF', fl: '#E0722A', s1: '#5d9be0', cd: '#E0
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
+const QUICK = document.body.classList.contains('quick');   // the quick page (quick.js): no step text, the picture takes the screen
 
 // --------------------------------------------------------------------------------------------------- chapter shell
 function makeChapter({ id, h, tag, steps, first = false, intro = '' }) {
@@ -25,11 +26,12 @@ function steps(st, p) { for (const s of st) s.classList.toggle('on', p >= +s.dat
 // the plot area: right of the text on wide screens, above it on phones
 function plotBox(W, H, d) {
   const wide = W / d >= 900;
+  if (QUICK) return wide ? { x: W * 0.1, y: H * 0.15, w: W * 0.8, h: H * 0.66, wide } : { x: 40 * d, y: H * 0.15, w: W - 56 * d, h: H * 0.6, wide };
   return wide ? { x: W * 0.43, y: H * 0.16, w: W * 0.52, h: H * 0.70, wide } : { x: 46 * d, y: H * 0.115, w: W - 62 * d, h: H * 0.45, wide };
 }
 
 // --------------------------------------------------------------------------------------------------- drawing kit
-function font(ctx, d, px, w = 500) { ctx.font = `${w} ${px * d}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`; }
+function font(ctx, d, px, w = 500) { if (QUICK && ctx.canvas.width / d < 600) px *= 1.28; ctx.font = `${w} ${px * d}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`; }
 function timeAxis(ctx, d, X, y, x0 = -2, x1 = 4, label = 'time from hand lift (s)', step = 1) {
   font(ctx, d, 10.5); ctx.fillStyle = C.ink3; ctx.textAlign = 'center';
   for (let s = Math.ceil(x0); s <= x1; s += step) ctx.fillText((s > 0 ? '+' : s < 0 ? '−' : '') + Math.abs(s), X(s), y + 14 * d);
@@ -69,7 +71,7 @@ function heat(ctx, img, x, y, w, h, rowsShown, a = 1) {
   ctx.drawImage(img, 0, 0, img.naturalWidth, k, x, y, w, h * k / n); ctx.restore();
 }
 function yTicks(ctx, d, Y, x, vals, unit = '%') {
-  font(ctx, d, 10); ctx.fillStyle = C.ink3; ctx.textAlign = 'right';
+  font(ctx, d, QUICK ? 12 : 10); ctx.fillStyle = C.ink3; ctx.textAlign = 'right';
   for (const v of vals) ctx.fillText((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + (v ? unit : ''), x - 6 * d, Y(v) + 3.5 * d);
 }
 function zero(ctx, d, X, Y, x0, x1) { ctx.strokeStyle = 'rgba(238,241,245,.28)'; ctx.lineWidth = d; ctx.setLineDash([3 * d, 4 * d]); ctx.beginPath(); ctx.moveTo(X(x0), Y(0)); ctx.lineTo(X(x1), Y(0)); ctx.stroke(); ctx.setLineDash([]); }
@@ -112,12 +114,12 @@ export async function build() {
       { a: 0.775, b: 0.93, t: 'Two projection types: <b class="it">IT</b> and <b style="color:var(--ptp)">PT</b>' },
       { a: 0.93, b: 1.01, t: 'Which type sends the <b class="cd">copy</b>, and which receives it?' }] });
     const g = (x, m, s) => Math.exp(-0.5 * ((x - m) / s) ** 2);
-    let A12 = null; try { A12 = await (await import('./a1a2.js?v=6')).makeA1A2(); } catch (e) { console.warn('a1a2', e); }
+    let A12 = null; try { A12 = await (await import('./a1a2.js?v=7')).makeA1A2(); } catch (e) { console.warn('a1a2', e); }
     out.push({ el: ch.sec, update(p) {
       steps(ch.st, p); const it0 = ch.sec.querySelector('.intro'); if (it0) { it0.style.opacity = 1 - ss(0.035, 0.085, p); it0.style.transform = `translateY(${-24 * ss(0.03, 0.085, p)}px)`; }
       const { ctx, cv } = ch, d = ch.dpr, W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H);
       const B = plotBox(W, H, d), panelW = B.w / 3.4, gapW = (B.w - 3 * panelW) / 2, top = B.y + B.h * 0.18, bh = B.h * 0.6;
-      if (A12) A12.draw(ctx, d, B.wide ? { x: W * 0.4, y: H * 0.075, w: W * 0.575, h: H * 0.86, wide: true } : { ...B, h: H * 0.5 }, p);
+      if (A12 && !ch.sec.dataset.noA12) A12.draw(ctx, d, QUICK ? (B.wide ? { x: W * 0.06, y: H * 0.12, w: W * 0.88, h: H * 0.74, wide: true } : { x: W * 0.04, y: H * 0.135, w: W * 0.92, h: H * 0.76, wide: false }) : B.wide ? { x: W * 0.4, y: H * 0.075, w: W * 0.575, h: H * 0.86, wide: true } : { ...B, h: H * 0.5 }, p);
       const ta = ss(0.19, 0.225, p) * (1 - ss(0.525, 0.56, p)); if (ta <= 0.005) return;
       ctx.save(); ctx.globalAlpha = ta;
       const q1 = ss(0.21, 0.27, p), q2 = ss(0.30, 0.36, p), q3 = ss(0.39, 0.47, p);
@@ -162,7 +164,7 @@ export async function build() {
       { a: 0.258, b: 0.395, t: `Now all ${N} neurons` },
       { a: 0.395, b: 0.565, t: 'They peak together, then back to baseline' },
       { a: 0.565, b: 0.80, t: '<span class="pt">PT</span> neurons fall and stay down' },
-      { a: 0.80, b: 1.01, t: 'Each dot is one neuron', p: `<span class="it">IT</span> ${it.median > 0 ? '+' : '−'}${Math.abs(it.median).toFixed(2)}% · <span class="pt">PT</span> −${Math.abs(pt.median).toFixed(2)}%` }] });
+      { a: 0.80, b: 1.01, t: 'Each dot is one neuron', p: `<span class="it">IT</span> ${it.median > 0 ? '+' : '−'}${Math.abs(it.median).toFixed(1)}% · <span class="pt">PT</span> −${Math.abs(pt.median).toFixed(1)}%` }] });
     const sw = { it: swarm(it.level, 1.2), pt: swarm(pt.level, 1.2) };
     const sweep = (a, b, p) => T0 + 6 * clamp((p - a) / (b - a), 0, 1);      // a playhead: trial time at scroll position p
     const evs = [['lick', it.ev.lick], ['pim', it.ev.pim], ['lift', 0]], evName = { lick: 'lick', pim: 'pellet in mouth', lift: 'hand lift' };
@@ -331,7 +333,7 @@ export async function build() {
             ctx.globalAlpha = 0.85 * f; ctx.beginPath(); ctx.arc(x, lerp(B.y - 20 * d, yv, f), 2.1 * d, 0, 7); ctx.fill();
           }
           const qm = ss(0.9, 0.95, p); ctx.globalAlpha = qm; ctx.strokeStyle = C.ink; ctx.lineWidth = 3 * d; ctx.beginPath(); ctx.moveTo(cx[k] - 38 * d, Y(g.median)); ctx.lineTo(cx[k] + 38 * d, Y(g.median)); ctx.stroke();
-          font(ctx, d, 13, 700); ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.fillText((g.median > 0 ? '+' : '−') + Math.abs(g.median).toFixed(2) + '%', cx[k] + 44 * d, Y(g.median) + 4 * d);
+          font(ctx, d, 13, 700); ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.fillText((g.median > 0 ? '+' : '−') + Math.abs(g.median).toFixed(1) + '%', cx[k] + 44 * d, Y(g.median) + 4 * d);
           ctx.globalAlpha = q4; font(ctx, d, 12, 700); ctx.fillStyle = C[k]; ctx.textAlign = 'center'; ctx.fillText(`${k.toUpperCase()} · ${g.n} neurons`, cx[k], B.y + B.h * 0.97);
         }
         ctx.globalAlpha = 1;
@@ -346,7 +348,7 @@ export async function build() {
     const ch = makeChapter({ id: 'ch-flmo', h: 520, tag: 'Stop E · FLMo', steps: [
       { a: 0, b: 0.36, t: `<span class="fl">FLMo</span>: ${it.n} IT, ${pt.n} PT neurons` },
       { a: 0.36, b: 0.70, t: 'After hand lift, <span class="it">IT</span> rise and stay up' },
-      { a: 0.70, b: 1.01, t: 'Each dot is one neuron', p: `<span class="it">IT</span> +${it.median.toFixed(2)}% · <span class="pt">PT</span> −${Math.abs(pt.median).toFixed(2)}%` }] });
+      { a: 0.70, b: 1.01, t: 'Each dot is one neuron', p: `<span class="it">IT</span> +${it.median.toFixed(1)}% · <span class="pt">PT</span> −${Math.abs(pt.median).toFixed(1)}%` }] });
     const sw = { it: swarm(it.level, 1.6), pt: swarm(pt.level, 1.6) };
     out.push({ el: ch.sec, update(p) {
       steps(ch.st, p); const { ctx, cv } = ch, d = ch.dpr, W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H);
@@ -376,7 +378,7 @@ export async function build() {
           const s = sw[k]; ctx.fillStyle = C[k];
           for (let i = 0; i < s.length; i++) { const delay = (i / s.length) * 0.5, f = ss(0.70 + delay * 0.16, 0.77 + delay * 0.16, p); if (f <= 0) continue; ctx.globalAlpha = 0.8 * f; ctx.beginPath(); ctx.arc(cx[k] + s[i].dx * sp, lerp(B.y - 20 * d, Y(clamp(s[i].v, yr[0], yr[1])), f), 1.9 * d, 0, 7); ctx.fill(); }
           const qm = ss(0.88, 0.94, p); ctx.globalAlpha = qm; ctx.strokeStyle = C.ink; ctx.lineWidth = 3 * d; ctx.beginPath(); ctx.moveTo(cx[k] - 44 * d, Y(g.median)); ctx.lineTo(cx[k] + 44 * d, Y(g.median)); ctx.stroke();
-          font(ctx, d, 13, 700); ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.fillText((g.median > 0 ? '+' : '−') + Math.abs(g.median).toFixed(2) + '%', cx[k] + 50 * d, Y(g.median) + 4 * d);
+          font(ctx, d, 13, 700); ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.fillText((g.median > 0 ? '+' : '−') + Math.abs(g.median).toFixed(1) + '%', cx[k] + 50 * d, Y(g.median) + 4 * d);
           ctx.globalAlpha = q; font(ctx, d, 12, 700); ctx.fillStyle = C[k]; ctx.textAlign = 'center'; ctx.fillText(`${k.toUpperCase()} · ${g.n} neurons`, cx[k], B.y + B.h * 0.97);
         }
         ctx.globalAlpha = 1;
@@ -405,16 +407,17 @@ export async function build() {
         const q = qs[j]; if (q <= 0.001) return; const faint = j >= 2, vals = M[g], x0 = xs[j];
         vals.forEach((v, i) => { const f = ss(i / vals.length * 0.6, i / vals.length * 0.6 + 0.4, q); const xx = x0 + ((i % 3) - 1) * 9 * d; ctx.globalAlpha = (faint ? 0.55 : 1) * f; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(xx, lerp(B.y - 30 * d, Y(v), f), (faint ? 5 : 6.5) * d, 0, 7); ctx.fill(); });
         const m = med(vals); ctx.globalAlpha = q * (faint ? 0.6 : 1); ctx.strokeStyle = C.ink; ctx.lineWidth = 3 * d; ctx.beginPath(); ctx.moveTo(x0 - 26 * d, Y(m)); ctx.lineTo(x0 + 26 * d, Y(m)); ctx.stroke();
-        font(ctx, d, faint ? 11 : 13, 700); ctx.fillStyle = faint ? C.ink2 : C.ink; ctx.textAlign = 'center'; ctx.fillText(lab, x0, B.y + B.h * 0.94);
+        font(ctx, d, faint ? 11 : 13, 700); ctx.fillStyle = faint ? C.ink2 : C.ink; ctx.textAlign = 'center';
+        if (faint && B.w / d < 520) { const [ar, ty] = lab.split(' '); ctx.fillText(ar, x0, B.y + B.h * 0.94 - 14 * d); ctx.fillText(ty, x0, B.y + B.h * 0.94); } else ctx.fillText(lab, x0, B.y + B.h * 0.94);   // phones: area over type
         font(ctx, d, 10.5, 500); ctx.fillStyle = C.ink3; ctx.fillText(`${vals.length} mice`, x0, B.y + B.h * 0.94 + 15 * d);
         ctx.globalAlpha = 1;
       });
       const qb = ss(0.58, 0.7, p);
       if (qb > 0.001) {
         const lo = Math.min(...M.flmo_IT), hi = Math.max(...M.s1oro_PT), yA = Y(lo), yB = Y(hi);
-        ctx.save(); ctx.globalAlpha = qb; ctx.fillStyle = 'rgba(224,71,63,.10)'; ctx.fillRect(xs[0] - 40 * d, yA, xs[1] - xs[0] + 80 * d, yB - yA);
-        ctx.setLineDash([4 * d, 4 * d]); ctx.strokeStyle = C.cd; ctx.lineWidth = 1.5 * d; for (const yy of [yA, yB]) { ctx.beginPath(); ctx.moveTo(xs[0] - 40 * d, yy); ctx.lineTo(xs[1] + 40 * d, yy); ctx.stroke(); }
-        ctx.setLineDash([]); const by = Y(13); ctx.strokeStyle = C.ink; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.moveTo(xs[0], by + 8 * d); ctx.lineTo(xs[0], by); ctx.lineTo(xs[1], by); ctx.lineTo(xs[1], by + 8 * d); ctx.stroke();
+        if (!QUICK) { ctx.save(); ctx.globalAlpha = qb; ctx.fillStyle = 'rgba(224,71,63,.10)'; ctx.fillRect(xs[0] - 40 * d, yA, xs[1] - xs[0] + 80 * d, yB - yA);
+        ctx.setLineDash([4 * d, 4 * d]); ctx.strokeStyle = C.cd; ctx.lineWidth = 1.5 * d; for (const yy of [yA, yB]) { ctx.beginPath(); ctx.moveTo(xs[0] - 40 * d, yy); ctx.lineTo(xs[1] + 40 * d, yy); ctx.stroke(); } ctx.restore(); }   // the no-overlap band: a highlight H1 does not have, so not on the quick page
+        ctx.save(); ctx.globalAlpha = qb; ctx.setLineDash([]); const by = Y(13); ctx.strokeStyle = C.ink; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.moveTo(xs[0], by + 8 * d); ctx.lineTo(xs[0], by); ctx.lineTo(xs[1], by); ctx.lineTo(xs[1], by + 8 * d); ctx.stroke();
         font(ctx, d, 12.5, 700); ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.fillText('U = 24, p = 0.012', (xs[0] + xs[1]) / 2, by - 8 * d); ctx.restore();
       }
     } });
@@ -431,7 +434,8 @@ export async function build() {
     out.push({ el: ch.sec, update(p) {
       steps(ch.st, p); const { ctx, cv } = ch, d = ch.dpr, W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H);
       const B = plotBox(W, H, d), q1 = ss(0.02, 0.28, p), q2 = ss(0.36, 0.62, p);
-      // mirror traces
+      // mirror traces (the quick page leaves them out: they are I1's and J1's example-session cell averages, from different mice, not H1)
+      if (!QUICK) {
       const tr = { x: B.x, y: B.y + B.h * 0.48, w: B.w, h: B.h * 0.46 }, yr = [-10, 20], X = (t) => tr.x + (t - T0) / 6 * tr.w, Y = (v) => tr.y + (1 - (v - yr[0]) / (yr[1] - yr[0])) * tr.h;
       ctx.save(); ctx.globalAlpha = 1 - 0.35 * q2;
       shadeWindow(ctx, d, X, tr.y, tr.y + tr.h, 1); zero(ctx, d, X, Y, -2, 4);
@@ -441,22 +445,28 @@ export async function build() {
       yTicks(ctx, d, Y, tr.x, [-10, 0, 10, 20]); timeAxis(ctx, d, X, tr.y + tr.h);
       font(ctx, d, 12, 700); ctx.textAlign = 'right'; ctx.fillStyle = C.it; ctx.fillText('FLMo IT', tr.x + tr.w, Y(a.mean[150]) - 10 * d); ctx.fillStyle = C.pt; ctx.fillText('S1Oro PT', tr.x + tr.w, Y(b.mean[150]) + 18 * d);
       ctx.restore();
+      }
       // the circuit: two areas, the proposed link
-      const top = B.y, hh = B.h * 0.36, bw = B.w * 0.36, L = { x: B.x, y: top }, R = { x: B.x + B.w - bw, y: top };
+      const nar = B.w / d < 520;   // phones: wider boxes, shorter lines, the link's name above the gap (MAIN·25b 12-04)
+      const stack = QUICK && nar;   // quick page on phones: FLMo above S1Oro, full width, so the words can be read
+      const top = QUICK ? B.y + B.h * (stack ? 0.06 : 0.22) : B.y + (nar ? 14 * d : 0), hh = B.h * (stack ? 0.3 : QUICK ? 0.42 : 0.36), bw = stack ? B.w : B.w * (nar ? 0.44 : 0.36), L = { x: B.x, y: top }, R = stack ? { x: B.x, y: top + hh + B.h * 0.2 } : { x: B.x + B.w - bw, y: top };
       const box = (o, col, name, a_) => { ctx.save(); ctx.globalAlpha = a_; ctx.strokeStyle = col; ctx.lineWidth = 2 * d; ctx.fillStyle = 'rgba(15,20,27,.9)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(o.x, o.y, bw, hh, 12 * d) : ctx.rect(o.x, o.y, bw, hh); ctx.fill(); ctx.stroke(); font(ctx, d, 15, 800); ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.fillText(name, o.x + 14 * d, o.y + 24 * d); ctx.restore(); };
       const qb = ss(0.3, 0.42, p); box(L, C.fl, 'FLMo', qb); box(R, C.s1, 'S1Oro', qb);
       const cell = (x, y, col, dir, txt, a_) => { ctx.save(); ctx.globalAlpha = a_; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x - 9 * d, y + 12 * d); ctx.lineTo(x, y - 6 * d); ctx.lineTo(x + 9 * d, y + 12 * d); ctx.closePath(); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2.5 * d; ctx.beginPath(); ctx.moveTo(x, y - 6 * d); ctx.lineTo(x, y - 16 * d); ctx.stroke();
-        ctx.lineWidth = 4 * d; ctx.beginPath(); const ax = x + 26 * d; if (dir > 0) { ctx.moveTo(ax, y + 14 * d); ctx.lineTo(ax, y - 12 * d); ctx.stroke(); ctx.beginPath(); ctx.moveTo(ax - 7 * d, y - 6 * d); ctx.lineTo(ax, y - 16 * d); ctx.lineTo(ax + 7 * d, y - 6 * d); ctx.fill(); } else if (dir < 0) { ctx.moveTo(ax, y - 14 * d); ctx.lineTo(ax, y + 10 * d); ctx.stroke(); ctx.beginPath(); ctx.moveTo(ax - 7 * d, y + 4 * d); ctx.lineTo(ax, y + 14 * d); ctx.lineTo(ax + 7 * d, y + 4 * d); ctx.fill(); } else { ctx.moveTo(ax - 8 * d, y); ctx.lineTo(ax + 8 * d, y); ctx.stroke(); }
-        font(ctx, d, 12, 600); ctx.fillStyle = C.ink2; ctx.textAlign = 'left'; ctx.fillText(txt, ax + 16 * d, y + 5 * d); ctx.restore(); };
-      cell(L.x + 26 * d, L.y + hh * 0.48, C.it, 1, 'IT  rise, stay up', qb); cell(L.x + 26 * d, L.y + hh * 0.8, C.pt, -0.5, 'PT  dip slightly', qb * 0.45);
-      cell(R.x + 26 * d, R.y + hh * 0.48, C.it, 0, 'IT  near baseline', qb * 0.45); cell(R.x + 26 * d, R.y + hh * 0.8, C.pt, -1, 'PT  fall, stay down', qb);
+        ctx.lineWidth = 4 * d; ctx.beginPath(); const ax = x + (nar ? 18 : 26) * d; if (dir > 0) { ctx.moveTo(ax, y + 14 * d); ctx.lineTo(ax, y - 12 * d); ctx.stroke(); ctx.beginPath(); ctx.moveTo(ax - 7 * d, y - 6 * d); ctx.lineTo(ax, y - 16 * d); ctx.lineTo(ax + 7 * d, y - 6 * d); ctx.fill(); } else if (dir < 0) { ctx.moveTo(ax, y - 14 * d); ctx.lineTo(ax, y + 10 * d); ctx.stroke(); ctx.beginPath(); ctx.moveTo(ax - 7 * d, y + 4 * d); ctx.lineTo(ax, y + 14 * d); ctx.lineTo(ax + 7 * d, y + 4 * d); ctx.fill(); } else { ctx.moveTo(ax - 8 * d, y); ctx.lineTo(ax + 8 * d, y); ctx.stroke(); }
+        font(ctx, d, stack ? 13.5 : nar ? 10.5 : 12, 600); ctx.fillStyle = C.ink2; ctx.textAlign = 'left'; ctx.fillText(nar && !stack ? txt.replace(/^(IT|PT)\s+/, '') : txt, ax + (nar ? 11 : 16) * d, y + 5 * d); ctx.restore(); };
+      const cx0 = (nar ? 16 : 26) * d;
+      cell(L.x + cx0, L.y + hh * 0.48, C.it, 1, 'IT  rise, stay up', qb); cell(L.x + cx0, L.y + hh * 0.8, C.pt, -0.5, 'PT  dip slightly', qb * 0.45);
+      cell(R.x + cx0, R.y + hh * 0.48, C.it, 0, 'IT  near baseline', qb * 0.45); cell(R.x + cx0, R.y + hh * 0.8, C.pt, -1, 'PT  fall, stay down', qb);
       if (q2 > 0.001) {
-        const s = { x: L.x + bw, y: L.y + hh * 0.48 }, e = { x: R.x, y: R.y + hh * 0.8 };
+        const s = stack ? { x: L.x + bw * 0.8, y: L.y + hh } : { x: L.x + bw, y: L.y + hh * 0.48 }, e = stack ? { x: R.x + bw * 0.8, y: R.y } : { x: R.x, y: R.y + hh * 0.8 };
         ctx.save(); ctx.strokeStyle = C.cd; ctx.lineWidth = 4 * d; ctx.setLineDash([10 * d, 7 * d]); ctx.lineCap = 'round';
         const px = lerp(s.x, e.x, q2), py = lerp(s.y, e.y, q2); ctx.beginPath(); ctx.moveTo(s.x + 6 * d, s.y); ctx.lineTo(px - 6 * d, py); ctx.stroke(); ctx.setLineDash([]);
         if (q2 > 0.96) { const ang = Math.atan2(e.y - s.y, e.x - s.x); ctx.fillStyle = C.cd; ctx.beginPath(); ctx.moveTo(e.x - 2 * d, e.y); ctx.lineTo(e.x - 18 * d * Math.cos(ang - 0.45), e.y - 18 * d * Math.sin(ang - 0.45)); ctx.lineTo(e.x - 18 * d * Math.cos(ang + 0.45), e.y - 18 * d * Math.sin(ang + 0.45)); ctx.fill(); }
         font(ctx, d, 12, 700); ctx.textAlign = 'center'; ctx.globalAlpha = ss(0.5, 0.62, p);
-        { const tx = (s.x + e.x) / 2, ty = (s.y + e.y) / 2 - 16 * d, tw = ctx.measureText('proposed corollary discharge').width + 16 * d;
+        if (stack) { ctx.textAlign = 'right'; ctx.fillStyle = C.cd; ctx.fillText('proposed corollary discharge', s.x - 14 * d, (s.y + e.y) / 2 + 4 * d); }
+        else if (nar) { const tx = (L.x + bw + R.x) / 2; ctx.fillStyle = C.cd; ctx.fillText('proposed corollary discharge', tx, top - 8 * d); }
+        else { const tx = (s.x + e.x) / 2, ty = (s.y + e.y) / 2 - 16 * d, tw = ctx.measureText('proposed corollary discharge').width + 16 * d;
           ctx.fillStyle = 'rgba(7,9,13,.92)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(tx - tw / 2, ty - 13 * d, tw, 19 * d, 9 * d) : ctx.rect(tx - tw / 2, ty - 13 * d, tw, 19 * d); ctx.fill();
           ctx.fillStyle = C.cd; ctx.fillText('proposed corollary discharge', tx, ty); }
         ctx.restore();

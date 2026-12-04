@@ -23,9 +23,16 @@ export async function makeA1A2(M = 'media/') {
   const J = await fetch(M + 'a1a2.json').then((r) => r.json());
   const [tex, blur, sIT, sPT] = await Promise.all([load(M + J.tex), load(M + J.tex_blur), load(M + J.sections.IT.file), load(M + J.sections.PT.file)]);
   const S = J.size, CUT = J.cut.y, WMM = J.window_mm, DEP = J.depth_um, LAY = J.layers_um, L4 = J.l4_um, SW = J.sec_w_um;
-  // A2's layout in um (redo/a2_itpt.py: column 1.8 in, gap 0.1 in, section 2.51 in, at 0.006286 in per um)
-  const CW = 286, GP = 16, X_M = 0, X_I = CW + GP, X_P = X_I + SW, X_S = X_P + SW + GP, TOT = X_S + CW;
-  const HEAD = 240;                                            // room above the pia for the area names and the copy arrow
+  // A2's layout in um, as poster v10 lays it out (redo/a2_itpt.py at 0.003143 in per um: M1 and S1 columns 1.72 in with a 0.56 in
+  // gap, a layer ruler 0.42 in, then the IT and PT sections 2.08 in each). Phones (tall screens) put the ruler and sections in a
+  // second row under the columns, so they are not drawn tiny.
+  const CW = 547, HEAD = 240;
+  const LAYOUT = {
+    wide: { M: [0, 0], S: [725, 0], R: [1336, 0, 134], I: [1483, 0], P: [1483 + SW, 0], W: 1483 + 2 * SW, H: DEP },
+    tall: { M: [100, 0], S: [825, 0], R: [0, DEP + 330, 134], I: [147, DEP + 330], P: [147 + SW, DEP + 330], W: 147 + 2 * SW, H: 2 * DEP + 330 },
+  };
+  const OWN = { IT: [151, 518, 598], PT: [598, 877] };          // the boundaries each section's own labelled cells mark (A2)
+  const RUL = [['L1', 0, 151], ['L2/3', 151, 518], ['L5a', 518, 598], ['L5b', 598, 877], ['L6', 877, DEP]];
   // the pieces on the cut, in um from the window's centre line (texture x 0.5)
   const segs = J.cut.segs.map((s) => ({ ...s, u0: (s.x0 - 0.5) * WMM * 1000, u1: (s.x1 - 0.5) * WMM * 1000 }));
   const m1 = segs.find((s) => s.r === 'M1'), s1 = segs.find((s) => s.r === 'S1');
@@ -105,35 +112,36 @@ export async function makeA1A2(M = 'media/') {
     if (grow <= 0 && split <= 0) return 0;
     // --- the coronal face: grows down from the cut, then becomes A2
     // transform from um (x from the window centre line, y below pia) to screen: face (window scale) -> A2 layout (fit to B)
+    const Lo = B.h > B.w * 1.05 ? LAYOUT.tall : LAYOUT.wide;
     const kF = Dp / (WMM * 1000), oxF = cx, oyF = cy;
-    const kA = Math.min(B.w * 0.97 / TOT, B.h * 0.97 / (DEP + HEAD)), oxA = B.x + (B.w - TOT * kA) / 2, oyA = B.y + (B.h - (DEP + HEAD) * kA) / 2 + HEAD * kA;
+    const kA = Math.min(B.w * 0.97 / Lo.W, B.h * 0.97 / (Lo.H + HEAD)), oxA = B.x + (B.w - Lo.W * kA) / 2, oyA = B.y + (B.h - (Lo.H + HEAD) * kA) / 2 + HEAD * kA;
     const k = lerp(kF, kA, split), oy = lerp(oyF, oyA, split);
     const dep = DEP * grow;                                             // how far down the face has grown (um)
-    const Y = (um) => oy + um * k;
-    // each piece's left edge and width, in screen px
-    const piece = (sg, fx0, fw) => {                                    // fx0, fw: the A2 column (um), null = fades out
+    const Y = (um) => oy + um * k, XA = (um) => oxA + um * kA, YA = (um) => oyA + um * kA;
+    const piece = (sg, at) => {                                         // at: the A2 column's [x, y] (um), null = fades out
       const xf0 = oxF + sg.u0 * kF, wf = (sg.u1 - sg.u0) * kF;
-      if (fx0 == null) return { x: xf0, w: wf };
-      return { x: lerp(xf0, oxA + fx0 * kA, split), w: lerp(wf, fw * kA, split) };
+      if (!at) return { x: xf0, w: wf, y: Y(0) };
+      return { x: lerp(xf0, XA(at[0]), split), w: lerp(wf, CW * kA, split), y: lerp(oyF, YA(at[1]), split) };
     };
-    const hh = dep * lerp(kF, kA, split);
+    const hh = dep * k;
     for (const sg of segs) {
       const isM = sg === m1, isS = sg === s1;
-      const R = piece(sg, isM ? X_M : isS ? X_S : null, CW);
+      const R = piece(sg, isM ? Lo.M : isS ? Lo.S : null);
       const col = isM ? C.fl : isS ? C.s1 : C.ink3;
       const a = (isM || isS) ? 1 : 1 - ss(0, 0.3, split);
       if (a <= 0.01 || R.w <= 0.5) continue;
-      ctx.save(); ctx.globalAlpha = a * ((isM || isS) ? 0.2 : 0.08); ctx.fillStyle = col; ctx.fillRect(R.x, Y(0), R.w, hh);
-      ctx.globalAlpha = a * ((isM || isS) ? 0.95 : 0.3); ctx.strokeStyle = col; ctx.lineWidth = 1.6 * d; ctx.strokeRect(R.x + 0.8 * d, Y(0), R.w - 1.6 * d, hh); ctx.restore();
+      ctx.save(); ctx.globalAlpha = a * ((isM || isS) ? 0.2 : 0.08); ctx.fillStyle = col; ctx.fillRect(R.x, R.y, R.w, hh);
+      ctx.globalAlpha = a * ((isM || isS) ? 0.95 : 0.3); ctx.strokeStyle = col; ctx.lineWidth = 1.6 * d; ctx.strokeRect(R.x + 0.8 * d, R.y, R.w - 1.6 * d, hh); ctx.restore();
       if (isM || isS) {
+        const Yc = (um) => R.y + um * k;
         // layer lines in the column's colour, as each depth is reached; S1 alone has an L4 (schematic)
         const bnd = isS ? [LAY[0], L4[0], ...LAY.slice(1)] : LAY;
-        for (const um of bnd) if (dep >= um) dashed(ctx, d, R.x + R.w * lerp(0.02, 0.34, split), R.x + R.w * 0.98, Y(um), col, 0.65 * ss(um, um + 60, dep));
+        for (const um of bnd) if (dep >= um) dashed(ctx, d, R.x + R.w * lerp(0.02, 0.3, split), R.x + R.w * 0.97, Yc(um), col, 0.65 * ss(um, um + 60, dep));
         const names = isS ? [['L1', 0, 151], ['L2/3', 151, 380], ['L4', 380, 518], ['L5a', 518, 598], ['L5b', 598, 877], ['L6', 877, DEP]]
           : [['L1', 0, 151], ['L2/3', 151, 518], ['L5a', 518, 598], ['L5b', 598, 877], ['L6', 877, DEP]];
-        const nl = ss(T.split[0] + 0.03, T.split[1], p);
-        for (const [nm, a0, b0] of names) label(ctx, d, nm, R.x + 4 * d, Y((a0 + b0) / 2), col, R.w / d < 90 ? 9.5 : 13, nl * ss(b0 - 20, b0, dep), 'left', 700);
-        label(ctx, d, isM ? 'M1' : 'S1', R.x + R.w / 2, Y(0) - lerp(14, 26, split) * d, col, lerp(16, 28, split), ss(T.grow[0], T.grow[0] + 0.03, p));
+        const nl = ss(T.split[0] + 0.03, T.split[1], p), fs = clamp(R.w / d * 0.13, 10, 14);
+        for (const [nm, a0, b0] of names) label(ctx, d, nm, R.x + 4 * d, Yc((a0 + b0) / 2), col, fs, nl * ss(b0 - 20, b0, dep), 'left', 700);
+        label(ctx, d, isM ? 'M1' : 'S1', R.x + R.w / 2, R.y - lerp(14, 24, split) * d, col, lerp(16, 26, split), ss(T.grow[0], T.grow[0] + 0.03, p));
       }
     }
     // a scale bar on the face while it is at the window's scale
@@ -143,49 +151,48 @@ export async function makeA1A2(M = 'media/') {
       ctx.save(); ctx.globalAlpha = fb; ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5 * d; ctx.beginPath(); ctx.moveTo(xb0, yb); ctx.lineTo(x1, yb); ctx.stroke();
       font(ctx, d, 12); ctx.fillStyle = C.ink2; ctx.textAlign = 'center'; ctx.fillText('0.5 mm', (xb0 + x1) / 2, yb + 14 * d); ctx.restore();
     }
-    // --- the sections rise into the gap the columns leave, pia first (the layers line up with the columns' lines)
+    // --- the ruler and the two sections come in (from the right on wide screens, from below on phones), pia first
     if (reveal > 0) {
-      const mR = piece(m1, X_M, CW), sL = piece(s1, X_S, CW);
-      const gx0 = mR.x + mR.w + GP * k, gx1 = sL.x - GP * k;
-      if (gx1 - gx0 > 2) {
-        const wS = SW * kA, hS = DEP * kA * reveal, xI = oxA + X_I * kA, xP = oxA + X_P * kA;
-        ctx.save(); ctx.beginPath(); ctx.rect(gx0, Y(0), gx1 - gx0, Math.max(hS, 30 * d)); ctx.clip();
-        ctx.globalAlpha = ss(0, 0.25, reveal);
-        ctx.drawImage(sIT, 0, 0, sIT.naturalWidth, sIT.naturalHeight * reveal, xI, Y(0), wS, hS);
-        ctx.drawImage(sPT, 0, 0, sPT.naturalWidth, sPT.naturalHeight * reveal, xP, Y(0), wS, hS);
-        const ba = Math.min(ss(0.15, 0.4, reveal), ss(0.9, 1, split));   // both badges together, once the gap is fully open
-        for (const [t, x, col] of [['IT', xI, C.it], ['PT', xP, C.pt]]) {
-          if (ba <= 0) continue; ctx.save(); ctx.globalAlpha = ba; font(ctx, d, 15, 800); const tw = ctx.measureText(t).width + 12 * d;
-          ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x + 5 * d, Y(0) + 5 * d, tw, 23 * d, 5 * d) : ctx.rect(x + 5 * d, Y(0) + 5 * d, tw, 23 * d); ctx.fill();
-          ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, x + 11 * d, Y(0) + 17 * d); ctx.restore();
-        }
-        ctx.restore();
-        for (const um of LAY) if (DEP * reveal >= um) dashed(ctx, d, Math.max(xI, gx0), Math.min(xP + wS, gx1), Y(um), '#ffffff', 0.7 * ss(um, um + 80, DEP * reveal), 1.3);
-        // grey links from the columns' lines to the sections' lines
-        for (const um of LAY) if (DEP * reveal >= um) { dashed(ctx, d, mR.x + mR.w, Math.max(xI, gx0), Y(um), C.ink3, 0.5 * split, 1); dashed(ctx, d, Math.min(xP + wS, gx1), sL.x, Y(um), C.ink3, 0.5 * split, 1); }
-        label(ctx, d, 'PlexinD1 (IT) and Fezf2 (PT) mice · coronal sections', (xI + xP + wS) / 2, Y(0) - 11 * d, C.ink2, 11, ss(0.3, 0.6, reveal), 'center', 500);
-        if (reveal > 0.95) {   // 100 um bar on the PT section, as on the poster
-          const xb1 = xP + wS - 6 * d, xb0 = xb1 - 100 * kA, yb = Y(DEP) - 16 * d;
-          ctx.save(); ctx.globalAlpha = ss(0.95, 1, reveal); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 * d; ctx.beginPath(); ctx.moveTo(xb0, yb); ctx.lineTo(xb1, yb); ctx.stroke();
-          ctx.restore(); label(ctx, d, '100 µm', (xb0 + xb1) / 2, yb - 10 * d, '#fff', 11.5, ss(0.95, 1, reveal));
+      const tall = Lo === LAYOUT.tall, sl = (1 - ss(0, 0.5, reveal)) * 40 * d, dx = tall ? 0 : sl, dy = tall ? sl : 0;
+      const ra = ss(0, 0.35, reveal), wS = SW * kA, hS = DEP * kA * reveal;
+      // ruler: layer names at the measured depths
+      { const [rx, ry, rw] = Lo.R, x = XA(rx) + dx, y = YA(ry) + dy;
+        ctx.save(); ctx.globalAlpha = ra * 0.07; ctx.fillStyle = '#fff'; ctx.fillRect(x, y, rw * kA, DEP * kA); ctx.restore();
+        for (const [i, [nm, a0, b0]] of RUL.entries()) {
+          label(ctx, d, nm, x + rw * kA / 2, y + (a0 + b0) / 2 * kA, C.ink2, clamp(rw * kA / d * 0.36, 9.5, 13), ra * ss(a0 / DEP, a0 / DEP + 0.1, reveal), 'center', 700);
+          if (i) { ctx.save(); ctx.globalAlpha = ra * 0.6 * ss(a0 / DEP, a0 / DEP + 0.1, reveal); ctx.strokeStyle = C.ink2; ctx.lineWidth = 1 * d; ctx.beginPath(); ctx.moveTo(x, y + a0 * kA); ctx.lineTo(x + rw * kA, y + a0 * kA); ctx.stroke(); ctx.restore(); }
+        } }
+      for (const [kind, img, at, col] of [['IT', sIT, Lo.I, C.it], ['PT', sPT, Lo.P, C.pt]]) {
+        const x = XA(at[0]) + dx, y = YA(at[1]) + dy;
+        ctx.save(); ctx.globalAlpha = ra; ctx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight * reveal, x, y, wS, hS); ctx.restore();
+        for (const um of OWN[kind]) if (DEP * reveal >= um) dashed(ctx, d, x + 2 * d, x + wS - 2 * d, y + um * kA, '#ffffff', 0.85 * ss(um, um + 80, DEP * reveal), 1.5);
+        const ba = ss(0.2, 0.45, reveal);
+        if (ba > 0) { ctx.save(); ctx.globalAlpha = ba; font(ctx, d, 15, 800); const tw = ctx.measureText(kind).width + 12 * d;
+          ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x + 5 * d, y + 5 * d, tw, 23 * d, 5 * d) : ctx.rect(x + 5 * d, y + 5 * d, tw, 23 * d); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(kind, x + 11 * d, y + 17 * d); ctx.restore(); }
+        if (kind === 'PT' && reveal > 0.95) {   // 100 um bar, as on the poster
+          const xb1 = x + wS - 8 * d, xb0 = xb1 - 100 * kA, yb = y + DEP * kA - 16 * d, a_ = ss(0.95, 1, reveal);
+          ctx.save(); ctx.globalAlpha = a_; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 * d; ctx.beginPath(); ctx.moveTo(xb0, yb); ctx.lineTo(xb1, yb); ctx.stroke(); ctx.restore();
+          label(ctx, d, '100 µm', (xb0 + xb1) / 2, yb - 10 * d, '#fff', 11.5, a_);
         }
       }
+      label(ctx, d, 'PlexinD1 (IT) and Fezf2 (PT) mice · coronal sections', XA(Lo.I[0]) + dx + wS, YA(Lo.I[1]) + dy - 11 * d, C.ink2, 11, ss(0.3, 0.6, reveal), 'center', 500);
     }
     // --- schematic cells in each column (A2): IT in L2/3 and L5a, PT in L5b; apical dendrites up to layer 1
     if (cells > 0) {
-      for (const [x0, l23] of [[X_M, 330], [X_S, 265]]) {
-        const X = (um) => oxA + (x0 + um) * kA;
-        const s1c = 41 * kA, s2c = 57 * kA, tuft = Y(40);
-        pyramid(ctx, d, X(151), Y(l23), Math.max(s1c, 7 * d), C.it, tuft, ss(0, 0.4, cells));
-        pyramid(ctx, d, X(215), Y(558), Math.max(s1c, 7 * d), C.it, tuft, ss(0.2, 0.6, cells));
-        pyramid(ctx, d, X(247), Y(735), Math.max(s2c, 9 * d), C.pt, tuft, ss(0.4, 0.8, cells));
-        label(ctx, d, 'IT', X(151) + Math.max(s1c, 7 * d) * 0.9 + 3 * d, Y(l23) + 1 * d, C.it, 13, ss(0.3, 0.6, cells), 'left', 800);
-        label(ctx, d, 'PT', X(247) - Math.max(s2c, 9 * d) * 0.6 - 4 * d, Y(735), C.pt, 13, ss(0.6, 0.9, cells), 'right', 800);
+      for (const [at, l23] of [[Lo.M, 330], [Lo.S, 265]]) {
+        const X = (um) => XA(at[0] + um), Yc = (um) => YA(at[1] + um);
+        const s1c = Math.max(41 * kA, 7 * d), s2c = Math.max(57 * kA, 9 * d), tuft = Yc(40);
+        pyramid(ctx, d, X(293), Yc(l23), s1c, C.it, tuft, ss(0, 0.4, cells));
+        pyramid(ctx, d, X(407), Yc(558), s1c, C.it, tuft, ss(0.2, 0.6, cells));
+        pyramid(ctx, d, X(461), Yc(735), s2c, C.pt, tuft, ss(0.4, 0.8, cells));
+        label(ctx, d, 'IT', X(293) + s1c * 0.9 + 3 * d, Yc(l23) + 1 * d, C.it, 13, ss(0.3, 0.6, cells), 'left', 800);
+        label(ctx, d, 'PT', X(461) - s2c * 0.6 - 4 * d, Yc(735), C.pt, 13, ss(0.6, 0.9, cells), 'right', 800);
       }
     }
     // --- the question: a copy from M1 to S1. Which type sends it, which receives it?
     if (copy > 0) {
-      const x0 = oxA + (X_M + CW * 0.7) * kA, x1 = oxA + (X_S + CW * 0.3) * kA, y = Y(0) - 50 * d, mid = (x0 + x1) / 2, cyq = y - 26 * d;
+      const x0 = XA(Lo.M[0] + CW * 0.62), x1 = XA(Lo.S[0] + CW * 0.38), y = YA(0) - 46 * d, mid = (x0 + x1) / 2, cyq = y - 24 * d;
       const N = 40, n = Math.round(N * copy);
       ctx.save(); ctx.strokeStyle = C.cd; ctx.lineWidth = 3 * d; ctx.setLineDash([7 * d, 5 * d]); ctx.lineCap = 'round'; ctx.beginPath();
       const P = (t) => [lerp(lerp(x0, mid, t), lerp(mid, x1, t), t), lerp(lerp(y, cyq, t), lerp(cyq, y, t), t)];
@@ -195,7 +202,7 @@ export async function makeA1A2(M = 'media/') {
       label(ctx, d, 'corollary discharge?', mid, cyq - 6 * d, C.cd, 14, ss(0.5, 1, copy), 'center', 700);
     }
     const sk = ss(T.split[1], T.split[1] + 0.02, p);
-    if (sk > 0) { ctx.save(); ctx.globalAlpha = sk; font(ctx, d, 11, 600); ctx.fillStyle = C.ink3; ctx.textAlign = 'center'; ctx.fillText('COLUMNS SCHEMATIC · SECTIONS REAL', oxA + TOT * kA / 2, Y(DEP) + 20 * d); ctx.restore(); }
+    if (sk > 0) { ctx.save(); ctx.globalAlpha = sk; font(ctx, d, 11, 600); ctx.fillStyle = C.ink3; ctx.textAlign = 'center'; ctx.fillText('COLUMNS SCHEMATIC · SECTIONS REAL', XA(Lo.W / 2), YA(Lo.H) + 20 * d); ctx.restore(); }
     return 1;
   }
   return { draw };
