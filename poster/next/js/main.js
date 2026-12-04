@@ -37,7 +37,7 @@ if (dive) {
       try {
         const [im, dd] = await Promise.all([loadImage(M + e.img), getJSON(e.data)]);
         const c2 = document.createElement('canvas'); c2.width = c2.height = 256;
-        surf.push({ painter: new FieldPainter(im, dd), cv: c2, ctx: c2.getContext('2d'), size: 256, idx: dive.addField(e.corners, c2, k) }); kick();
+        surf.push({ painter: new FieldPainter(im, dd), cv: c2, ctx: c2.getContext('2d'), size: 256, idx: dive.addField(e.corners, c2, k) }); try { kick(); } catch (_) { /* the frame loop is not set up yet; it draws the field when it starts */ }
       } catch (err) { console.warn('field', e.tag, err); }
     }
   })();
@@ -63,7 +63,7 @@ function flatView(p) {
 
 // ------------------------------------------------------------------------------------------------- chapter decks
 const chapters = {};
-try { const C = await import('./charts.js?v=11'); for (const ch of await C.build()) chapters[ch.el.id] = ch; } catch (e) { console.warn('charts', e); }
+try { const C = await import('./charts.js?v=17'); for (const ch of await C.build()) chapters[ch.el.id] = ch; } catch (e) { console.warn('charts', e); }
 
 // ------------------------------------------------------------------------------------------------- decks and stops
 const decks = $$('#decks > .deck'), ids = decks.map((d) => d.id);
@@ -71,7 +71,7 @@ const STOP = {}; for (const s of PJ.stops) STOP[s.deck] = s;
 const sc = (d) => d.querySelector('.scroller');
 const prog = (d) => { const s = sc(d), h = s.scrollHeight - s.clientHeight; return h > 0 ? clamp(s.scrollTop / h, 0, 1) : 0; };
 const setProg = (d, p) => { const s = sc(d); s.scrollTop = p * (s.scrollHeight - s.clientHeight); };
-const ST = '#aab3be', FLC = '#E0722A', S1C = '#5d9be0', ITC = '#00BFBF', PTC = '#D23FD2', CDC = '#E0473F', HL = '#D93A3A';
+const ST = '#aab3be', FLC = '#E0722A', S1C = '#5d9be0', ITC = '#00BFBF', PTC = '#BF00BF', CDC = '#E0473F', HL = '#D93A3A';
 const svg = (b) => `<svg viewBox="0 0 24 24" aria-hidden="true">${b}</svg>`;
 const GL = {
   field: svg(`<rect x="3" y="3" width="18" height="18" rx="3.5" fill="none" stroke="${ST}" stroke-width="1.5"/><circle cx="8" cy="8.5" r="1.9" fill="${FLC}"/><circle cx="14.5" cy="7" r="1.5" fill="${FLC}"/><circle cx="11" cy="12" r="1.3" fill="#fff"/><circle cx="16" cy="15.5" r="1.9" fill="${S1C}"/><circle cx="8.5" cy="16.5" r="1.5" fill="${S1C}"/>`),

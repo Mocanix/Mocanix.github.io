@@ -3,7 +3,7 @@
 // function of scroll position, so scrolling back up runs it backwards.
 import { loadImage } from './field.js';
 
-const C = { it: '#00BFBF', pt: '#D23FD2', fl: '#E0722A', s1: '#5d9be0', cd: '#E0473F', lick: '#E0A000', pim: '#1A9850', lift: '#D93A3A',
+const C = { it: '#00BFBF', pt: '#BF00BF', fl: '#E0722A', s1: '#5d9be0', cd: '#E0473F', lick: '#E0A000', pim: '#1A9850', lift: '#D93A3A',
   ink: '#eef1f5', ink2: '#aab3be', ink3: '#6f7986', line: 'rgba(238,241,245,.12)' };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -96,35 +96,47 @@ export async function build() {
 
   // ============================================================ Poster 1 A: self-made touch (schematic, as on the poster)
   {
-    const ch = makeChapter({ id: 'ch-question', h: 330, tag: 'Stop A · the question', first: true, intro: `<div class="intro"><div class="wrap">
+    // MAIN·25b 2026-12-04: the poster's A1 window opens the stop, goes out of focus behind the subtraction, comes back, is cut
+    // coronally, turns into the page and grows down into A2 (js/a1a2.js). The subtraction traces run in 0.19..0.56.
+    const ch = makeChapter({ id: 'ch-question', h: 820, tag: 'Stop A · the question', first: true, intro: `<div class="intro"><div class="wrap">
       <p class="eyebrow">Poster · 32nd Annual Neuroscience Poster Session · UTHealth Houston · 5 December 2026</p>
       <h1>Cortical <span class="cd">corollary discharge</span> circuits for coordinated dexterous movement</h1>
       <p class="by"><b>Mohanad El&#8209;Sobky</b> &amp; Hemanth Mohan · Mohan Lab, UTHealth Houston</p>
       <p class="hint">Follow along with the poster: each part here has a red letter there.</p></div></div>`, steps: [
-      { a: 0.16, b: 0.42, t: 'Its own hands bring food to its mouth' },
-      { a: 0.42, b: 0.68, t: 'The brain may send a copy: a <b class="cd">corollary discharge</b>' },
-      { a: 0.68, b: 1.01, t: 'Expected touch is subtracted' }] });
+      { a: 0.09, b: 0.2, t: 'Motor cortex <b class="fl">M1</b> sits beside touch cortex <b class="s1">S1</b>' },
+      { a: 0.2, b: 0.29, t: 'Its own hands bring food to its mouth' },
+      { a: 0.29, b: 0.38, t: 'The brain may send a copy: a <b class="cd">corollary discharge</b>' },
+      { a: 0.38, b: 0.565, t: 'Expected touch is subtracted' },
+      { a: 0.565, b: 0.665, t: 'Slice across <b class="fl">M1</b> and <b class="s1">S1</b>' },
+      { a: 0.665, b: 0.775, t: 'From the side: layers' },
+      { a: 0.775, b: 0.93, t: 'Two projection types: <b class="it">IT</b> and <b style="color:var(--ptp)">PT</b>' },
+      { a: 0.93, b: 1.01, t: 'Which type sends the <b class="cd">copy</b>, and which receives it?' }] });
     const g = (x, m, s) => Math.exp(-0.5 * ((x - m) / s) ** 2);
+    let A12 = null; try { A12 = await (await import('./a1a2.js?v=6')).makeA1A2(); } catch (e) { console.warn('a1a2', e); }
     out.push({ el: ch.sec, update(p) {
-      steps(ch.st, p); const it0 = ch.sec.querySelector('.intro'); if (it0) { it0.style.opacity = 1 - ss(0.07, 0.15, p); it0.style.transform = `translateY(${-24 * ss(0.06, 0.15, p)}px)`; }
+      steps(ch.st, p); const it0 = ch.sec.querySelector('.intro'); if (it0) { it0.style.opacity = 1 - ss(0.035, 0.085, p); it0.style.transform = `translateY(${-24 * ss(0.03, 0.085, p)}px)`; }
       const { ctx, cv } = ch, d = ch.dpr, W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H);
       const B = plotBox(W, H, d), panelW = B.w / 3.4, gapW = (B.w - 3 * panelW) / 2, top = B.y + B.h * 0.18, bh = B.h * 0.6;
-      const q1 = ss(0.18, 0.36, p), q2 = ss(0.44, 0.62, p), q3 = ss(0.70, 0.9, p); if (p < 0.12) return;
+      if (A12) A12.draw(ctx, d, B.wide ? { x: W * 0.4, y: H * 0.075, w: W * 0.575, h: H * 0.86, wide: true } : { ...B, h: H * 0.5 }, p);
+      const ta = ss(0.19, 0.225, p) * (1 - ss(0.525, 0.56, p)); if (ta <= 0.005) return;
+      ctx.save(); ctx.globalAlpha = ta;
+      const q1 = ss(0.21, 0.27, p), q2 = ss(0.30, 0.36, p), q3 = ss(0.39, 0.47, p);
       const panels = [['touch arriving', C.s1, (x) => g(x, 0.5, 0.11), q1, '+'], ['expected touch (copy of the command)', C.cd, (x) => 0.86 * g(x, 0.5, 0.12), q2, '−'], ['what is left', C.s1, (x) => g(x, 0.5, 0.11) - 0.86 * g(x, 0.5, 0.12) * q3 + 0 * x, q3, '=']];
       panels.forEach(([lab, col, f, q, op], i) => {
         const x0 = B.x + i * (panelW + gapW), y0 = top + bh;
         ctx.strokeStyle = 'rgba(238,241,245,.18)'; ctx.lineWidth = d; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + panelW, y0); ctx.stroke();
-        if (i === 1) { ctx.save(); ctx.globalAlpha = 0.12 * q; ctx.fillStyle = C.cd; ctx.fillRect(x0 - 6 * d, top - 10 * d, panelW + 12 * d, bh + 20 * d); ctx.restore(); }
-        ctx.save(); ctx.globalAlpha = i === 2 ? Math.max(0.25, q) : 1; ctx.strokeStyle = col; ctx.lineWidth = 3 * d; ctx.lineJoin = 'round'; ctx.beginPath();
+        if (i === 1) { ctx.save(); ctx.globalAlpha = ta * 0.12 * q; ctx.fillStyle = C.cd; ctx.fillRect(x0 - 6 * d, top - 10 * d, panelW + 12 * d, bh + 20 * d); ctx.restore(); }
+        ctx.save(); ctx.globalAlpha = ta * (i === 2 ? Math.max(0.25, q) : 1); ctx.strokeStyle = col; ctx.lineWidth = 3 * d; ctx.lineJoin = 'round'; ctx.beginPath();
         const N = 80; for (let k = 0; k <= N; k++) { const x = k / N, v = i === 2 ? (g(x, 0.5, 0.11) - 0.86 * g(x, 0.5, 0.12) * q3) : f(x) * q; const px = x0 + x * panelW, py = y0 - v * bh * 0.95; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
         ctx.stroke(); ctx.restore();
-        if (i === 2 && q3 > 0) { ctx.save(); ctx.globalAlpha = 0.35 * (1 - q3 * 0.6); ctx.setLineDash([4 * d, 4 * d]); ctx.strokeStyle = C.s1; ctx.lineWidth = 2 * d; ctx.beginPath(); for (let k = 0; k <= 80; k++) { const x = k / 80, px = x0 + x * panelW, py = y0 - g(x, 0.5, 0.11) * bh * 0.95; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); ctx.restore(); }
-        font(ctx, d, 11.5, 600); ctx.fillStyle = i === 1 ? C.cd : C.ink2; ctx.textAlign = 'center'; ctx.globalAlpha = i === 0 ? Math.max(0.35, q1) : i === 1 ? Math.max(0.2, q2) : Math.max(0.2, q3);
+        if (i === 2 && q3 > 0) { ctx.save(); ctx.globalAlpha = ta * 0.35 * (1 - q3 * 0.6); ctx.setLineDash([4 * d, 4 * d]); ctx.strokeStyle = C.s1; ctx.lineWidth = 2 * d; ctx.beginPath(); for (let k = 0; k <= 80; k++) { const x = k / 80, px = x0 + x * panelW, py = y0 - g(x, 0.5, 0.11) * bh * 0.95; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); ctx.restore(); }
+        font(ctx, d, B.wide ? 16 : 12.5, 600); ctx.fillStyle = i === 1 ? C.cd : C.ink2; ctx.textAlign = 'center'; ctx.globalAlpha = ta * (i === 0 ? Math.max(0.35, q1) : i === 1 ? Math.max(0.2, q2) : Math.max(0.2, q3));
         const words = lab.split(' '), lines = []; let ln = ''; for (const w of words) { if (ctx.measureText(ln + ' ' + w).width > panelW && ln) { lines.push(ln); ln = w; } else ln = ln ? ln + ' ' + w : w; } lines.push(ln);
-        lines.forEach((l, j) => ctx.fillText(l, x0 + panelW / 2, y0 + (18 + 15 * j) * d)); ctx.globalAlpha = 1;
+        lines.forEach((l, j) => ctx.fillText(l, x0 + panelW / 2, y0 + (B.wide ? 22 + 19 * j : 18 + 15 * j) * d)); ctx.globalAlpha = ta;
         if (i > 0) { font(ctx, d, 26, 300); ctx.fillStyle = C.ink2; ctx.fillText(op, x0 - gapW / 2, top + bh * 0.62); }
       });
       font(ctx, d, 10, 600); ctx.fillStyle = C.ink3; ctx.textAlign = 'left'; ctx.fillText('SCHEMATIC, AS ON THE POSTER', B.x, top - 22 * d);
+      ctx.restore();
     } });
     out[out.length - 1].anchor = anchorFn(ch, 0.85, 0.45);
   }

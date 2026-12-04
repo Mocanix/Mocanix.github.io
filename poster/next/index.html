@@ -22,7 +22,7 @@
 :root{
   --bg:#07090d; --bg2:#0c1016; --panel:#0f141b; --line:#1b232e; --line2:#283240;
   --ink:#eef1f5; --ink2:#aab3be; --ink3:#6f7986;
-  --fl:#E0722A; --s1:#2E6FB0; --s1t:#5d9be0; --it:#00BFBF; --pt:#D23FD2; --ptp:#BF00BF; --cd:#E0473F;
+  --fl:#E0722A; --s1:#2E6FB0; --s1t:#5d9be0; --it:#00BFBF; --pt:#BF00BF; --ptp:#BF00BF; --cd:#E0473F;
   --lick:#E0A000; --pim:#1A9850; --lift:#D93A3A;
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --disp: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -182,7 +182,7 @@ tr:last-child td{border-bottom:0}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 td small{display:block;color:var(--ink3);font-size:11.5px;white-space:normal}
 .t{display:inline-block;font:700 10px/1 var(--sans);padding:3px 6px;border-radius:4px;margin-left:6px;vertical-align:1px}
-.t.it{background:rgba(0,191,191,.16);color:var(--it)} .t.pt{background:rgba(210,63,210,.16);color:var(--pt)}
+.t.it{background:rgba(0,191,191,.16);color:var(--it)} .t.pt{background:rgba(191,0,191,.16);color:var(--pt)}
 h3.th{font:600 15px/1.3 var(--sans);margin:26px 0 4px} h3.th span{color:var(--ink3);font-weight:400;font-size:13px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
 .card{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px}
@@ -323,8 +323,10 @@ html.iosbar,html.iosbar body{height:auto;overflow:visible} html.iosbar body::aft
 .chtext{position:absolute;z-index:2;left:max(18px,env(safe-area-inset-left,0px));right:max(18px,env(safe-area-inset-right,0px));
   bottom:calc(env(safe-area-inset-bottom,0px) + 18px);height:min(30vh,230px)}
 .chtext .tag{position:absolute;top:-22px;left:0}
-.step{position:absolute;inset:0 0 auto 0;opacity:0;transform:translateY(10px);transition:opacity .4s ease,transform .4s ease;pointer-events:none}
-.step.on{opacity:1;transform:none}
+.step{position:absolute;inset:0 0 auto 0;opacity:0;transform:translateY(10px);transition:opacity .14s ease,transform .14s ease;pointer-events:none}
+.step.on{opacity:1;transform:none;transition:opacity .3s ease .16s,transform .3s ease .16s}  /* one line at a time: the old one clears before the new one comes in */
+#ch-question .step h3{font-size:clamp(24px,3.1vw,44px)}  /* stop A: the A1 -> A2 animation (a1a2.js) */
+@media (min-width:900px){ #ch-question .chtext{width:min(33vw,500px);left:max(40px,env(safe-area-inset-left,0px))} }
 .step h3{font:700 clamp(21px,2.6vw,32px)/1.12 var(--disp);letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance}
 .step p{margin:0;color:var(--ink2);font-size:clamp(14px,1.35vw,16px);line-height:1.55;max-width:34em}
 .step p b{color:var(--ink)}
@@ -494,6 +496,6 @@ html.iosbar,html.iosbar body{height:auto;overflow:visible} html.iosbar body::aft
 </section>
 </main>
 
-<script type="module" src="js/main.js?v=15"></script>
+<script type="module" src="js/main.js?v=21"></script>
 </body>
 </html>
