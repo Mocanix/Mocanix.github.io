@@ -116,22 +116,43 @@ function deckUpdate(d, now) {
   return false;
 }
 
-let raf = 0, playing = false;
+// ------------------------------------------------------------------------------------------------- each stop plays by itself
+// Mo 21:31 / 22:01: no scrolling needed. Each stop plays at the pace of his talk at that part of the poster (talk_s in
+// poster.json: A 40 s, B 50, C 40, D 70, E 45, F 30, G 35); its question comes up when it ends. Scrolling still works, to look
+// back or ahead: it takes over, and play carries on from there 2 s after the hand lets go. The pause button stops it.
+const DUR = {}; for (const s of PJ.stops) DUR[s.deck] = s.talk_s;
+let raf = 0, playing = false, paused = false, userUntil = 0, autoLast = 0, autoTop = -1;
+const ppBtn = $('#ppbtn');
+function setPaused(v) { paused = v; ppBtn.classList.toggle('paused', v); ppBtn.setAttribute('aria-label', v ? 'Play' : 'Pause'); autoLast = 0; kick(); }
+ppBtn.addEventListener('click', () => setPaused(!paused));
+function autoStep(d, now) {
+  const D = DUR[d.id]; if (!D || !META[d.id]) return false;
+  const dt = autoLast ? Math.min(0.1, (now - autoLast) / 1000) : 0; autoLast = now;
+  if (paused || busy || !ask.hidden || holdRes) return false;
+  if (now < userUntil) return true;                                 // a hand is on it: wait, then carry on from there
+  const s = sc(d), H = s.scrollHeight - s.clientHeight; if (H <= 0) return false;
+  const p = s.scrollTop / H; if (p >= 0.999) return false;
+  autoTop = Math.min(1, p + dt / D) * H; s.scrollTop = autoTop; return true;
+}
 function frame(now) {
   raf = 0;
   const d = decks[cur]; let again = deckUpdate(d, now);
-  if (playing) { stepPlay(now); again = true; }
+  if (autoStep(d, now)) again = true;
   if (busy) again = true;
   const p = prog(d);
   segB.forEach((b, i) => { b.style.width = (i < cur ? 100 : i === cur ? p * 100 : 0) + '%'; });
-  if (!busy && META[d.id] && p > 0.965) showAsk(d); else if (askFor && (busy || p < 0.93)) hideAsk();
+  if (!busy && META[d.id] && p > 0.995) showAsk(d); else if (askFor && (busy || p < 0.93)) hideAsk();
   const showPrev = !busy && cur > 0 && p < 0.015;
   if (showPrev !== !prevBtn.hidden) { prevBtn.hidden = !showPrev; if (showPrev) { const s = STOP[ids[cur - 1]]; prevBtn.querySelector('span').textContent = 'Back to ' + (s ? s.stop + ' · ' + s.title : 'the start'); } }
   if (d.id === 'ch-circuit') circuitAssembly(p);
   if (again && !document.hidden) raf = requestAnimationFrame(frame);
 }
 const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
-for (const d of decks) sc(d).addEventListener('scroll', kick, { passive: true });
+for (const d of decks) {
+  const s = sc(d), hand = () => { userUntil = performance.now() + 2000; kick(); };
+  s.addEventListener('scroll', () => { if (Math.abs(s.scrollTop - autoTop) > 3) userUntil = Math.max(userUntil, performance.now() + 2000); kick(); }, { passive: true });
+  for (const ev of ['wheel', 'touchstart', 'touchmove', 'pointerdown']) s.addEventListener(ev, hand, { passive: true });
+}
 addEventListener('resize', () => { dive && dive.resize(); trialView.layout(); kick(); });
 document.addEventListener('visibilitychange', kick);
 
@@ -213,6 +234,7 @@ swipeable(ask, {
 });
 addEventListener('keydown', (e) => {
   const fwd = ['ArrowDown', 'ArrowRight', 'Enter', ' ', 'PageDown'].includes(e.key), bk = ['ArrowUp', 'ArrowLeft', 'Escape', 'PageUp'].includes(e.key);
+  if (e.key === ' ' && ask.hidden && !holdRes && !busy) { e.preventDefault(); setPaused(!paused); return; }
   if (!ask.hidden && !busy) { if (fwd) { e.preventDefault(); go(cur + 1); } else if (bk) { e.preventDefault(); hideAsk(); setProg(decks[cur], Math.max(0, prog(decks[cur]) - 0.07)); } }
   else if (holdRes) { if (fwd) { e.preventDefault(); const r = holdRes; holdRes = null; r('next'); } else if (bk) { e.preventDefault(); const r = holdRes; holdRes = null; r('back'); } }
 });
@@ -295,7 +317,7 @@ async function go(i, { p = 0 } = {}) {
   busy = true; hideAsk(); prevBtn.hidden = true; stopPlay();
   const a = decks[cur], b = decks[i], sa = STOP[a.id], sb = STOP[b.id], hold = i === cur + 1;
   const ok = await Promise.race([loadPoster(), new Promise((r) => setTimeout(() => r(false), 1500))]);
-  const done = (d) => { busy = false; sc(d).focus({ preventScroll: true }); history.replaceState(null, '', '#' + d.id); kick(); };
+  const done = (d) => { busy = false; autoLast = 0; userUntil = 0; autoTop = -1; if (paused) setPaused(false); sc(d).focus({ preventScroll: true }); history.replaceState(null, '', '#' + d.id); kick(); };
   if (!ok || !sa || !sb || !tourImg.complete) {                      // no poster yet: a plain cross-fade
     b.classList.add('on'); setProg(b, p); b.style.zIndex = 3; a.style.zIndex = 2; cur = i; updateStop(); kick();
     await b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450 }).finished.catch(() => {});
@@ -377,9 +399,9 @@ for (const ev of ['wheel', 'touchstart', 'keydown']) addEventListener(ev, (e) =>
   const iPhone = /iPhone|iPod/.test(navigator.userAgent) && !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
   if (iPhone && !standalone) {
-    const stt = $('#starter'); document.documentElement.classList.add('iosbar'); stt.hidden = false;
+    const stt = $('#starter'); document.documentElement.classList.add('iosbar'); stt.hidden = false; setPaused(true);
     const off = () => {
-      if (scrollY < 20) return; removeEventListener('scroll', off);
+      if (scrollY < 20) return; removeEventListener('scroll', off); setPaused(false);
       stt.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-50px)' }], { duration: 420, easing: 'ease-in', fill: 'forwards' }).finished.then(() => stt.remove()).catch(() => stt.remove());
       setTimeout(() => dispatchEvent(new Event('resize')), 450);
     };

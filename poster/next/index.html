@@ -234,6 +234,9 @@ html.maplock,html.maplock body{overflow:hidden}
   html.endnext .chtext,html.endnext #dive .dcap.on{transform:translateY(-76px)}
 }
 .ccue{z-index:3}
+/* each stop plays by itself now: no scroll hints, no separate trial play button */
+.cue,.ccue,#play{display:none!important}
+#ppbtn .i-pl{display:none} #ppbtn.paused .i-pl{display:inline} #ppbtn.paused .i-pa{display:none} #ppbtn.paused{background:var(--ink);color:var(--bg)}
 html.endnext #dive .rail{opacity:0;transition:opacity .4s}
 /* the current stop (top left) */
 .stopb{pointer-events:auto;display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line2);background:rgba(13,17,23,.72);color:var(--ink);
@@ -338,6 +341,7 @@ html.iosbar,html.iosbar body{height:auto;overflow:visible} html.iosbar body::aft
   <button class="stopb" id="stopb" type="button" aria-label="Current stop on the poster; open the poster map"><b class="sl">A</b><span class="st">Self-made touch</span></button>
   <div class="tray" id="tray" aria-label="What you have seen so far"></div>
   <div class="tbtns">
+  <button class="iconbtn" id="ppbtn" type="button" aria-label="Pause"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path class="i-pa" d="M4.5 3h2.4v10H4.5zM9.1 3h2.4v10H9.1z" fill="currentColor"/><path class="i-pl" d="M5 2.8v10.4L13.2 8z" fill="currentColor"/></svg></button>
   <button class="iconbtn" id="fsbtn" type="button" aria-label="Full screen" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path class="fo" d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path class="fi" d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button class="mapbtn" id="mapbtn" type="button" aria-haspopup="dialog" aria-controls="map"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2" width="4" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="6.5" y="2" width="4" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="11.5" y="2" width="3" height="5.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="11.5" y="8.5" width="3" height="5.5" rx="1" fill="currentColor"/></svg><span class="ml">Poster map</span></button>
   </div>
@@ -490,6 +494,6 @@ html.iosbar,html.iosbar body{height:auto;overflow:visible} html.iosbar body::aft
 </section>
 </main>
 
-<script type="module" src="js/main.js?v=11"></script>
+<script type="module" src="js/main.js?v=12"></script>
 </body>
 </html>
