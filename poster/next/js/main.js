@@ -87,7 +87,7 @@ const META = {
   'ch-question': { q: 'So what does the mouse actually do?', v: 'v-cl', g: 'minus', lab: 'Expected touch, subtracted' },
   'trial': { q: 'Where are these neurons?', v: 'v-tr', g: 'trial', lab: 'Each bite: FLMo climbs, S1Oro stays flat' },
   'dive': { q: 'Which touch neurons go quiet?', v: 'v-bl', g: 'field', lab: 'Every field in this mouse' },
-  'ch-s1oro': { q: 'And motor cortex, meanwhile?', v: 'v-c', g: 's1pt', lab: 'S1Oro PT fall and stay down' },
+  'ch-s1oro': { q: 'What *happens* in motor cortex during this sensory input?', v: 'v-c', g: 's1pt', lab: 'S1Oro PT fall and stay down' },   // Mo 21:17
   'ch-flmo': { q: 'Does every mouse show it?', v: 'v-br', g: 'flit', lab: 'FLMo IT rise and stay up' },
   'ch-mice': { q: 'What could link them?', v: 'v-tl', g: 'mice', lab: 'Every mouse: no overlap' },
   'ch-circuit': { q: 'How will we test it?', v: 'v-cr', g: 'cd', lab: 'A candidate corollary discharge' },
@@ -140,7 +140,7 @@ const ask = $('#ask'), askQ = $('#ask .askq'), askNL = $('#ask .nl'), askNT = $(
 function showAsk(d) {
   if (askFor === d.id) return; askFor = d.id;
   const m = META[d.id], nx = STOP[ids[cur + 1]] || { stop: '', title: '' };
-  askQ.innerHTML = m.q.split(' ').map((w) => `<span class="w">${w}</span>`).join(' ');
+  askQ.innerHTML = m.q.split(' ').map((w) => /^\*.+\*$/.test(w) ? `<span class="w cd">${w.slice(1, -1)}</span>` : `<span class="w">${w}</span>`).join(' ');
   askNL.textContent = nx.stop; askNT.textContent = 'Next on the poster · ' + nx.title;
   ask.className = 'ask ' + m.v; ask.hidden = false;
   const gx = m.v[3] === 'l' ? '28%' : m.v[3] === 'r' ? '72%' : '50%', gy = m.v[2] === 't' ? '28%' : m.v[2] === 'b' ? '72%' : '50%';
