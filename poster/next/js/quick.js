@@ -7,7 +7,7 @@
 import { FieldPainter, CamSheets, loadImage } from './field.js?v=9';
 import { Trial } from './trial.js?v=4';
 import { makeF1 } from './f1clip.js?v=1';
-import { makeQ } from './qclip.js?v=2';
+import { makeQ } from './qclip.js?v=3';
 import { makeG, makeIJ } from './gijclip.js?v=8';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];

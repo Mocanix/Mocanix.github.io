@@ -1,7 +1,7 @@
 // Data chapters (CAREER·8, 2026-12-03): the poster's columns 1A, 2, 3 and 4, drawn from the poster's own arrays
 // (media/chapters.json + heatmaps, written by build/data.py from threads/MAIN/poster_talk/redo/data). Every picture is a
 // function of scroll position, so scrolling back up runs it backwards.
-import { loadImage } from './field.js';
+import { loadImage } from './field.js?v=9';
 
 const C = { it: '#00BFBF', pt: '#BF00BF', fl: '#E0722A', s1: '#5d9be0', cd: '#E0473F', lick: '#E0A000', pim: '#1A9850', lift: '#D93A3A',
   ink: '#eef1f5', ink2: '#aab3be', ink3: '#6f7986', line: 'rgba(238,241,245,.12)' };
@@ -87,17 +87,19 @@ function anchorFn(ch, fx, fy) {
 }
 
 // --------------------------------------------------------------------------------------------------- build
-export async function build() {
+export async function build(opts = {}) {
+  // opts.only: build just these chapters (the tour page needs ch-question, ch-mice, ch-circuit; MAIN·25b 12-04 for load speed)
+  const use = (id) => !opts.only || opts.only.includes(id);
   const D = await fetch('media/chapters.json').then((r) => r.json());
   const img = {};
   const want = { g1: D.files.g1, g2: D.files.g2, map: 's1_map.webp' };
   for (const g in D.groups) want[g] = D.groups[g].file;
-  await Promise.all(Object.entries(want).map(async ([k, f]) => { try { img[k] = await loadImage('media/' + f); } catch (e) { img[k] = null; } }));
+  if (use('ch-s1oro') || use('ch-flmo')) await Promise.all(Object.entries(want).map(async ([k, f]) => { try { img[k] = await loadImage('media/' + f); } catch (e) { img[k] = null; } }));
   const T0 = D.t0, DT = D.dt, G = D.groups;
   const out = [];
 
   // ============================================================ Poster 1 A: self-made touch (schematic, as on the poster)
-  {
+  if (use('ch-question')) {
     // MAIN·25b 2026-12-04: the poster's A1 window opens the stop, goes out of focus behind the subtraction, comes back, is cut
     // coronally, turns into the page and grows down into A2 (js/a1a2.js). The subtraction traces run in 0.19..0.56.
     const ch = makeChapter({ id: 'ch-question', h: 820, tag: 'Stop A · the question', first: true, intro: `<div class="intro"><div class="wrap">
@@ -151,7 +153,7 @@ export async function build() {
   // lick -0.68 s and pellet in mouth -0.36 s), and the room the rows give up is where their average (the poster's G3) then
   // draws. The one cell is the poster's G1 cell (its 95-trial average = its row in G2). Every strip is cut from s1_g2.webp,
   // the poster's own G2 pixels; the traces are the same cells' trial averages (media/s1_g2.json, whole %).
-  {
+  if (use('ch-s1oro')) {
     const g1 = D.g1, it = G.s1oro_IT, pt = G.s1oro_PT;
     const C2 = await fetch('media/s1_g2.json').then((r) => r.json());
     const N = C2.n, R1 = C2.r1, LO = C2.lim[0], HI = C2.lim[1], ROWS = C2.rows, TPK = C2.pk.map((k) => T0 + k * DT), PL = D.lim.pop;
@@ -343,7 +345,7 @@ export async function build() {
   }
 
   // ============================================================ Poster 3: FLMo, IT vs PT
-  {
+  if (use('ch-flmo')) {
     const it = G.flmo_IT, pt = G.flmo_PT;
     const ch = makeChapter({ id: 'ch-flmo', h: 520, tag: 'Stop E · FLMo', steps: [
       { a: 0, b: 0.36, t: `<span class="fl">FLMo</span>: ${it.n} IT, ${pt.n} PT neurons` },
@@ -388,7 +390,7 @@ export async function build() {
   }
 
   // ============================================================ Poster 4: every mouse
-  {
+  if (use('ch-mice')) {
     const M = D.mice;
     const ch = makeChapter({ id: 'ch-mice', h: 440, tag: 'Stop F · every mouse', steps: [
       { a: 0, b: 0.30, t: `<span class="fl">FLMo</span> <span class="it">IT</span>: ${M.flmo_IT.filter((v) => v > 0).length} of ${M.flmo_IT.length} mice up` },
@@ -425,7 +427,7 @@ export async function build() {
   }
 
   // ============================================================ Poster 4: the take-home circuit
-  {
+  if (use('ch-circuit')) {
     const a = G.flmo_IT, b = G.s1oro_PT;
     const ch = makeChapter({ id: 'ch-circuit', h: 420, tag: 'Stop G · take-home', steps: [
       { a: 0, b: 0.34, t: 'Mirror images after hand lift' },
@@ -464,11 +466,11 @@ export async function build() {
         const px = lerp(s.x, e.x, q2), py = lerp(s.y, e.y, q2); ctx.beginPath(); ctx.moveTo(s.x + 6 * d, s.y); ctx.lineTo(px - 6 * d, py); ctx.stroke(); ctx.setLineDash([]);
         if (q2 > 0.96) { const ang = Math.atan2(e.y - s.y, e.x - s.x); ctx.fillStyle = C.cd; ctx.beginPath(); ctx.moveTo(e.x - 2 * d, e.y); ctx.lineTo(e.x - 18 * d * Math.cos(ang - 0.45), e.y - 18 * d * Math.sin(ang - 0.45)); ctx.lineTo(e.x - 18 * d * Math.cos(ang + 0.45), e.y - 18 * d * Math.sin(ang + 0.45)); ctx.fill(); }
         font(ctx, d, 12, 700); ctx.textAlign = 'center'; ctx.globalAlpha = ss(0.5, 0.62, p);
-        if (stack) { ctx.textAlign = 'right'; ctx.fillStyle = C.cd; ctx.fillText('proposed corollary discharge', s.x - 14 * d, (s.y + e.y) / 2 + 4 * d); }
-        else if (nar) { const tx = (L.x + bw + R.x) / 2; ctx.fillStyle = C.cd; ctx.fillText('proposed corollary discharge', tx, top - 8 * d); }
-        else { const tx = (s.x + e.x) / 2, ty = (s.y + e.y) / 2 - 16 * d, tw = ctx.measureText('proposed corollary discharge').width + 16 * d;
+        if (stack) { ctx.textAlign = 'right'; ctx.fillStyle = C.cd; ctx.fillText('candidate corollary discharge', s.x - 14 * d, (s.y + e.y) / 2 + 4 * d); }
+        else if (nar) { const tx = (L.x + bw + R.x) / 2; ctx.fillStyle = C.cd; ctx.fillText('candidate corollary discharge', tx, top - 8 * d); }
+        else { const tx = (s.x + e.x) / 2, ty = (s.y + e.y) / 2 - 16 * d, tw = ctx.measureText('candidate corollary discharge').width + 16 * d;
           ctx.fillStyle = 'rgba(7,9,13,.92)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(tx - tw / 2, ty - 13 * d, tw, 19 * d, 9 * d) : ctx.rect(tx - tw / 2, ty - 13 * d, tw, 19 * d); ctx.fill();
-          ctx.fillStyle = C.cd; ctx.fillText('proposed corollary discharge', tx, ty); }
+          ctx.fillStyle = C.cd; ctx.fillText('candidate corollary discharge', tx, ty); }
         ctx.restore();
       }
     } });

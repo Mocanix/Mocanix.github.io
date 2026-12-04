@@ -3,21 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Corollary discharge circuits · Poster companion</title>
+<title>Guided tour of this poster · Cortical corollary discharge circuits</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="Companion to the poster 'Cortical corollary discharge circuits for coordinated dexterous movement' (Mohan Lab, UTHealth Houston): one recorded trial, from the neurons out to the mouse, and the data behind each panel.">
+<meta name="description" content="Guided tour of poster 15, 'Cortical corollary discharge circuits for coordinated dexterous movement' (Mohanad El-Sobky and Hemanth Mohan, UTHealth Houston): each part of the poster as a short animation.">
 <meta property="og:title" content="Cortical corollary discharge circuits for coordinated dexterous movement">
-<meta property="og:description" content="Poster companion: one trial from the neurons out to the mouse, and the data behind each panel.">
+<meta property="og:description" content="Guided tour of poster 15: each part of the poster as a short animation.">
 <meta property="og:image" content="media/cams_still.webp">
 <meta name="theme-color" content="#07090d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Poster">
+<meta name="apple-mobile-web-app-title" content="Poster 15">
+<meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.json">
-<link rel="preload" href="media/trial.json" as="fetch" crossorigin>
-<link rel="preload" href="media/field.webp" as="image">
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" crossorigin>
+<!-- the first part's files first (MAIN·25b: the tour loads part by part, in tour order) -->
+<link rel="modulepreload" href="js/tour.js?v=17">
+<link rel="modulepreload" href="js/charts.js?v=25">
+<link rel="modulepreload" href="js/a1a2.js?v=7">
+<link rel="preload" href="media/chapters.json" as="fetch" crossorigin>
+<link rel="preload" href="media/a1a2.json" as="fetch" crossorigin>
+<link rel="preload" href="media/a1_win.webp" as="image">
+<link rel="preload" href="media/a1_win_blur.webp" as="image">
+<link rel="preload" href="media/tour.json" as="fetch" crossorigin>
 <style>
 :root{
   --bg:#07090d; --bg2:#0c1016; --panel:#0f141b; --line:#1b232e; --line2:#283240;
@@ -335,83 +342,190 @@ html.iosbar,html.iosbar body{height:auto;overflow:visible} html.iosbar body::aft
 }
 @media (prefers-reduced-motion: reduce){ .cue i{animation:none} .dcap,.cap{transition:none} }
 
-/* ============================================================ the quick page (quick.js), MAIN·25b 2026-12-04 */
-.quick .segs,.quick .top,.quick #prevbtn,.quick #ask,.quick #tour,.quick #starter,.quick #fly,.quick #reference{display:none!important}
-.quick .scroller{overflow:hidden!important;touch-action:none}
-.quick .chtext,.quick .ccue,.quick .dcap,.quick .rail,.quick .cue,.quick .intro,.quick .chips,.quick .caps,.quick .ihead>div:first-child{display:none!important}
-.quick .inst{padding-top:calc(env(safe-area-inset-top,0px) + 70px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}
-.quick .scale{bottom:calc(env(safe-area-inset-bottom,0px) + 100px)!important}
-.qlab{position:fixed;z-index:60;left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 12px);
-  display:flex;align-items:center;gap:12px;pointer-events:none}
-.qlab .k{flex:none;width:38px;height:38px;border-radius:50%;background:var(--cd);color:#fff;display:grid;place-items:center;font:800 19px/1 var(--disp);box-shadow:0 0 0 2px rgba(255,255,255,.9)}
-.qlab .t{font:700 clamp(17px,2.2vw,26px)/1.2 var(--disp);letter-spacing:-.01em;color:var(--ink);text-wrap:balance;background:rgba(7,9,13,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:6px 12px;border-radius:12px}
-.dock{position:fixed;z-index:60;left:0;right:0;bottom:0;padding:10px max(10px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(10px,env(safe-area-inset-left,0px));
-  display:flex;gap:6px;justify-content:center;overflow-x:auto;scrollbar-width:none;
-  background:linear-gradient(to top,rgba(7,9,13,.96) 55%,rgba(7,9,13,0));-webkit-tap-highlight-color:transparent}
-.dock::-webkit-scrollbar{display:none}
-.dock button{--p:0;position:relative;flex:0 0 auto;width:min(46px,calc((100vw - 74px) / 10));aspect-ratio:1;border-radius:50%;border:0;padding:0;cursor:pointer;
-  background:rgba(255,255,255,.07);color:var(--ink);font:800 17px/1 var(--disp);display:grid;place-items:center;transition:transform .15s ease,background .2s ease;touch-action:manipulation}
-.dock button i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--cd) calc(var(--p) * 360deg),rgba(255,255,255,.14) 0);
-  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px))}
-.dock button b{position:relative}
-.dock button:active{transform:scale(.9)}
-.dock button.on{background:var(--cd);color:#fff}
-.dock button.on i{background:conic-gradient(#fff calc(var(--p) * 360deg),rgba(255,255,255,.3) 0)}
-.dock button.done{background:rgba(224,71,63,.28);color:#fff}
-.dock button.nudge{animation:nudge 1.6s ease-in-out 0.6s 3}
-@keyframes nudge{0%,100%{transform:none;box-shadow:none}50%{transform:translateY(-3px);box-shadow:0 0 0 2px rgba(224,71,63,.75)}}
-@media (min-width:900px){ .dock{gap:10px} .dock button{width:52px;font-size:19px} }
-.qintro[hidden],.qlab[hidden]{display:none!important}
-.qlab.big .t{font-size:clamp(30px,8.4vw,58px);line-height:1.08;letter-spacing:-.02em;padding:8px 14px}   /* B: brief and huge, built up with the trace */
-.quick[data-clip="B"] .inst{padding-top:calc(env(safe-area-inset-top,0px) + 132px)}
-@media (min-width:900px){ .quick[data-clip="B"] .inst{padding-top:calc(env(safe-area-inset-top,0px) + 104px)} }
-.quick[data-clip="B"] .legend span:nth-child(1) i{background:#E0722A!important} .quick[data-clip="B"] .legend span:nth-child(2) i{background:#5d9be0!important}
-.quick .legend span:nth-child(3){display:none}   /* cells outside both areas stay grey; their name is lab detail (NB·43) */
-.qintro{position:fixed;z-index:55;inset:0;display:grid;place-items:center;padding:24px;background:rgba(7,9,13,.72);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);pointer-events:none}
-.qintro .in{max-width:620px;text-align:left}
-.qintro .ey{font:600 12px/1.3 var(--mono,ui-monospace,monospace);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3,#6f7986);margin:0 0 12px}
-.qintro h1{font:800 clamp(26px,4.2vw,46px)/1.08 var(--disp);letter-spacing:-.02em;margin:0 0 12px}
-.qintro .by{margin:0 0 22px;color:var(--ink2)}
-.qintro .how{display:flex;align-items:center;gap:12px;font:700 clamp(17px,2.2vw,22px)/1.3 var(--disp);color:var(--ink)}
-.qintro .how i{flex:none;width:34px;height:34px;border-radius:50%;background:var(--cd);color:#fff;display:grid;place-items:center;font:800 16px/1 var(--disp);font-style:normal;box-shadow:0 0 0 2px #fff}
-.qintro .how2{margin:10px 0 0 46px;color:var(--ink2);font-size:15px}
-@media (prefers-reduced-motion: reduce){ .dock button.nudge{animation:none} }
+/* ============================================================ the guided tour (tour.js), MAIN·25b 2026-12-04 */
+html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.tour .scroller{overflow:hidden!important;touch-action:none}
+.tour .chtext,.tour .ccue,.tour .dcap,.tour .rail,.tour .cue,.tour .intro,.tour .chips,.tour .caps,.tour .ihead>div:first-child,.tour .boot{display:none!important}
+.tour .inst{padding-top:calc(env(safe-area-inset-top,0px) + 66px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 104px)}
+.tour[data-clip="B"] .inst{padding-top:calc(env(safe-area-inset-top,0px) + 76px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}
+.tour .scale{bottom:calc(env(safe-area-inset-bottom,0px) + 112px)!important}
+.tour .legend span:nth-child(3){display:none}   /* cells outside both areas stay grey; their name is lab detail (NB·43) */
+.tour[data-clip="B"] .legend span:nth-child(1) i{background:#E0722A!important} .tour[data-clip="B"] .legend span:nth-child(2) i{background:#5d9be0!important}
+/* B on phones (MAIN·25b 13:4x): at 375 x 667 (also what Safari leaves on bigger iPhones with its bars showing) the traces ran under the
+   big words. The clock and the legend move into the empty cell beside the field, the field shrinks on short screens, and the narration
+   band is as tall as its two lines need, so cameras, field and both traces sit above the words */
+@media (max-width:899px){
+  .tour[data-clip="B"] .inst{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 112px);
+    grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"cam cam" "field clock" "field legend" "tr tr"}
+  .tour[data-clip="B"] .ihead,.tour[data-clip="B"] .fieldbox{display:contents}
+  .tour[data-clip="B"] .clockbox{grid-area:clock;text-align:left;align-self:end}
+  .tour[data-clip="B"] #cv-field{grid-area:field;max-width:min(100%,max(110px,calc(100dvh - 530px)))}
+  .tour[data-clip="B"] .legend{grid-area:legend;flex-direction:column;align-self:start;gap:6px}
+  .tour[data-clip="B"] .narr{padding-top:12px}
+}
+.pill{display:inline-block;font:700 11.5px/1 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:#fff;background:#26334d;border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:7px 10px;white-space:nowrap}
+/* the top bar: one segment per part (the current one fills as it plays), the poster's section tab, the poster button */
+.hud{position:fixed;z-index:80;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 8px) max(12px,env(safe-area-inset-right,0px)) 14px max(12px,env(safe-area-inset-left,0px));pointer-events:none;background:linear-gradient(to bottom,rgba(7,9,13,.88) 55%,rgba(7,9,13,0))}
+.hud .tsegs{display:flex;gap:4px;height:6px}
+.hud .tsegs i{flex:1;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+.hud .tsegs b{display:block;height:100%;background:#fff;transform-origin:left center;transform:scaleX(0);border-radius:3px}
+.hud.pulse .tsegs i{animation:segpulse .7s ease}
+@keyframes segpulse{0%,100%{background:rgba(255,255,255,.18)}35%{background:rgba(224,71,63,.75)}}
+.hud.done .tsegs b{animation:segdone .8s ease}
+@keyframes segdone{0%{background:#fff}40%{background:#E0473F}100%{background:#fff}}
+.hud .row{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:38px}
+.hud .cnt{font:600 13px/1 var(--sans);color:var(--ink2);white-space:nowrap}
+.hud .left{font:600 13px/1 var(--mono);color:var(--ink2);margin-left:auto;white-space:nowrap}
+.pbtn{pointer-events:auto;display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.24);background:rgba(13,17,23,.82);color:var(--ink);border-radius:999px;padding:9px 14px;font:700 14px/1 var(--sans);cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.pbtn:active{transform:scale(.96)}
+/* the narration line while a part plays */
+.narr{position:fixed;z-index:70;left:0;right:0;bottom:0;padding:34px max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 20px) max(16px,env(safe-area-inset-left,0px));text-align:center;pointer-events:none;background:linear-gradient(to top,rgba(7,9,13,.94) 45%,rgba(7,9,13,0))}
+.narr .nt{margin:0 auto;max-width:920px;font:750 clamp(20px,5.3vw,32px)/1.2 var(--disp);letter-spacing:-.01em;text-wrap:balance;min-height:1.2em}
+.narr.big .nt{font-size:clamp(32px,8.8vw,62px);line-height:1.05;letter-spacing:-.02em}
+.hint{position:fixed;z-index:120;left:50%;top:calc(env(safe-area-inset-top,0px) + 74px);transform:translate(-50%,0);max-width:calc(100vw - 24px);background:rgba(22,28,37,.96);border:1px solid rgba(255,255,255,.16);color:var(--ink);font:600 15px/1.3 var(--sans);padding:10px 16px;border-radius:14px;text-align:center;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+/* the question at the end of each part: the picture frosts over, the question comes up big, slide right to go on */
+.ask2{position:fixed;inset:0;z-index:75;display:grid;place-items:center;padding:calc(env(safe-area-inset-top,0px) + 74px) 22px calc(env(safe-area-inset-bottom,0px) + 28px);background:rgba(7,9,13,.46);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5)}
+.ask2 .in{width:min(780px,100%);display:flex;flex-direction:column;gap:24px}
+.nx{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0;font:650 16px/1.3 var(--sans);color:var(--ink)}
+.nx .k{font:600 12.5px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+.ask2 .q{margin:0;font:800 clamp(38px,10.4vw,80px)/1.03 var(--disp);letter-spacing:-.025em;text-wrap:balance}
+.ask2 .w{display:inline-block}
+.ask2 .sm{display:flex;gap:10px;flex-wrap:wrap}
+.sm button,.end .btns button{border:1px solid rgba(255,255,255,.22);background:rgba(13,17,23,.65);color:var(--ink2);border-radius:999px;padding:10px 15px;font:650 14.5px/1 var(--sans);cursor:pointer}
+.slider{position:relative;height:70px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);overflow:hidden;touch-action:none;cursor:pointer;flex:none}
+.slider .fill{position:absolute;left:0;top:0;bottom:0;width:72px;border-radius:999px;background:linear-gradient(90deg,rgba(224,71,63,.25),rgba(224,71,63,.75))}
+.slider .lbl{position:absolute;inset:0;display:grid;place-items:center;padding-left:56px;font:750 20px/1 var(--sans);letter-spacing:.01em;pointer-events:none;
+  background:linear-gradient(100deg,#9aa3ad 35%,#ffffff 50%,#9aa3ad 65%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 2.4s linear infinite}
+@keyframes shine{from{background-position:100% 0}to{background-position:-50% 0}}
+.slider .knob{position:absolute;left:5px;top:5px;width:58px;height:58px;border-radius:50%;background:var(--cd);color:#fff;display:grid;place-items:center;box-shadow:0 4px 20px rgba(224,71,63,.55);pointer-events:none}
+.slider .knob svg{animation:nudge 1.6s ease-in-out infinite}
+.slider.drag .knob svg{animation:none}
+@keyframes nudge{0%,55%,100%{transform:none}25%{transform:translateX(5px)}}
+/* between parts: a short flight over the printed poster to the next part */
+.flight{position:fixed;inset:0;z-index:72;background:#0b0e13;overflow:hidden}
+.flight .fv{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.flight .fv img{display:block;width:100%;height:100%}
+.flight .hl{position:absolute;border:12px solid var(--cd);border-radius:16px;box-shadow:0 0 0 9999px rgba(7,9,13,.5),0 0 60px rgba(224,71,63,.85);opacity:0}
+.flight .fcap{position:absolute;left:0;right:0;bottom:0;margin:0;padding:40px 18px calc(env(safe-area-inset-bottom,0px) + 26px);text-align:center;background:linear-gradient(to top,rgba(7,9,13,.96) 50%,rgba(7,9,13,0));display:flex;flex-direction:column;align-items:center;gap:10px}
+.fcap .k{font:600 12.5px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+.fcap .nm{font:800 clamp(22px,6vw,36px)/1.12 var(--disp);letter-spacing:-.015em;text-wrap:balance}
+/* the whole poster: pick a part */
+.pmap{position:fixed;inset:0;z-index:110;background:#07090d;overflow:hidden}
+.pmap .mtop{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 6px max(16px,env(safe-area-inset-left,0px))}
+.pmap .mtop h2{margin:0;flex:1;font:800 clamp(22px,5.6vw,36px)/1.12 var(--disp);letter-spacing:-.015em}
+.pmap .mx{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:var(--panel);color:var(--ink);font:600 20px/1 var(--sans);cursor:pointer}
+.pmap .mstage{position:absolute;transform-origin:0 0;border-radius:6px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.55);will-change:transform}
+.pmap .mstage img{display:block;width:100%;height:100%}
+.pmap .reg{position:absolute;padding:0;border:2px solid transparent;background:transparent;border-radius:5px;cursor:pointer;transition:background .2s,border-color .2s}
+.pmap.live .reg{border-color:rgba(224,71,63,.6);background:rgba(224,71,63,.05)}
+.pmap .reg:hover,.pmap .reg:active{background:rgba(224,71,63,.24)!important;border-color:var(--cd)!important}
+.pmap.live .reg.cur{border-color:#fff;border-width:3px}
+.pmap .plist{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);display:grid;grid-template-columns:1fr 1fr;gap:7px;opacity:0;transition:opacity .25s}
+.pmap.live .plist{opacity:1}
+.pmap .plist button{text-align:left;border:1px solid var(--line2);background:var(--panel);color:var(--ink);border-radius:12px;padding:9px 10px;font:650 13.5px/1.25 var(--sans);cursor:pointer;display:flex;flex-direction:column;gap:5px;min-height:52px}
+.pmap .plist .band{font:700 10px/1 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--ink2)}
+.pmap .plist button.cur{border-color:var(--cd);background:rgba(224,71,63,.12)}
+@media (min-width:900px){ .pmap .plist{left:auto;right:24px;top:96px;bottom:auto;width:28vw;grid-template-columns:1fr} }
+/* the first page: how to use the guide */
+.welcome{position:fixed;inset:0;z-index:100;overflow-y:auto;touch-action:pan-y;background:radial-gradient(120% 80% at 80% 0%,rgba(224,71,63,.12),rgba(7,9,13,0) 60%),var(--bg)}
+.welcome .in{max-width:620px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 30px) 22px calc(env(safe-area-inset-bottom,0px) + 30px);min-height:100%;display:flex;flex-direction:column;justify-content:center}
+.ey{font:600 12px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);margin:0}
+.welcome h1{font:800 clamp(28px,7.6vw,50px)/1.06 var(--disp);letter-spacing:-.02em;margin:10px 0 10px}
+.welcome .by{margin:0;color:var(--ink2);font-size:15.5px}
+.welcome .howh{margin:28px 0 12px;font:700 13px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+.welcome .how{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.welcome .how li{display:grid;grid-template-columns:58px 1fr;gap:14px;align-items:center;font:600 clamp(16.5px,4.4vw,19px)/1.35 var(--sans)}
+.welcome .ic{width:58px;height:58px;border-radius:15px;background:var(--panel);border:1px solid var(--line2);display:grid;place-items:center;color:var(--ink)}
+.ic .mb{display:flex;gap:3px;width:40px;height:6px}.ic .mb i{flex:1;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}.ic .mb b{display:block;height:100%;background:#fff;transform-origin:left;animation:fillup 3s linear infinite}
+.ic .mb i:first-child b{transform:scaleX(1);animation:none}
+@keyframes fillup{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.ic .ms{position:relative;width:42px;height:18px;border-radius:9px;background:rgba(255,255,255,.16)}.ic .ms b{position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--cd);animation:slide 2.2s ease-in-out infinite}
+@keyframes slide{0%,20%{transform:none}60%,100%{transform:translateX(24px)}}
+.welcome .meta{margin:22px 0 14px;color:var(--ink3);font-size:14.5px}
+.welcome .loading{margin:10px 0 0;color:var(--ink3);font-size:14px;text-align:center;visibility:hidden}
+.welcome.waiting .loading{visibility:visible}
+/* the end */
+.end{position:fixed;inset:0;z-index:95;overflow-y:auto;touch-action:pan-y;background:radial-gradient(120% 80% at 20% 0%,rgba(224,71,63,.12),rgba(7,9,13,0) 60%),var(--bg)}
+.end .in{max-width:700px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 34px) 22px calc(env(safe-area-inset-bottom,0px) + 34px)}
+.end h2{font:800 clamp(30px,7.6vw,52px)/1.06 var(--disp);letter-spacing:-.02em;margin:8px 0 18px}
+.end ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.end li{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:12px 14px}
+.end li i{width:30px;height:30px;border-radius:50%;background:#26334d;color:#fff;display:grid;place-items:center;font:800 14px/1 var(--sans);font-style:normal}
+.end li b{display:block;font:700 17px/1.3 var(--sans)} .end li span.d{display:block;color:var(--ink2);font-size:14.5px;margin-top:2px}
+.end .small{color:var(--ink3);font-size:14px;margin:10px 0 0}
+.end .thanks{margin:26px 0 4px;font:650 18px/1.4 var(--sans)}
+.end .mail{margin:0;color:var(--ink2)}
+.end .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.end .btns .open-map{background:var(--cd);color:#fff;border-color:var(--cd)}
+@media (prefers-reduced-motion: reduce){ .slider .lbl{animation:none;color:#fff;background:none} .slider .knob svg,.ic .mb b,.ic .ms b{animation:none} }
 </style>
 </head>
-<body class="quick">
+<body class="quick tour">
 
-<div class="segs" aria-hidden="true"></div>
-<div class="top">
-  <button class="stopb" id="stopb" type="button" aria-label="Current stop on the poster; open the poster map"><b class="sl">A</b><span class="st">Self-made touch</span></button>
-  <div class="tray" id="tray" aria-label="What you have seen so far"></div>
-  <div class="tbtns">
-  <button class="iconbtn" id="ppbtn" type="button" aria-label="Pause"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path class="i-pa" d="M4.5 3h2.4v10H4.5zM9.1 3h2.4v10H9.1z" fill="currentColor"/><path class="i-pl" d="M5 2.8v10.4L13.2 8z" fill="currentColor"/></svg></button>
-  <button class="iconbtn" id="fsbtn" type="button" aria-label="Full screen" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path class="fo" d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path class="fi" d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-  <button class="mapbtn" id="mapbtn" type="button" aria-haspopup="dialog" aria-controls="map"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2" width="4" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="6.5" y="2" width="4" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="11.5" y="2" width="3" height="5.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="11.5" y="8.5" width="3" height="5.5" rx="1" fill="currentColor"/></svg><span class="ml">Poster map</span></button>
-  </div>
-</div>
-<button class="prevbtn" id="prevbtn" type="button" hidden><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span></button>
-<div class="ask" id="ask" hidden tabindex="0" aria-label="Swipe to go to the next stop on the poster">
-  <div class="askin"><h2 class="askq"></h2></div>
-  <button class="peek" type="button" tabindex="-1"><b class="nl"></b><span class="nt"></span></button>
-</div>
-<div class="tour" id="tour" hidden aria-hidden="true"><div class="tpv"><img alt="" decoding="async"><svg class="tpath" aria-hidden="true"><path/></svg><div class="tlab"></div></div>
-  <p class="tcap"><span class="tk">Now on the poster</span><span class="tt"></span></p>
-  <button class="peek tpeek" type="button" tabindex="-1"><b class="nl"></b><span class="nt"></span></button></div>
-<div class="starter" id="starter" hidden><div class="wrap"><p class="eyebrow">Poster · 32nd Annual Neuroscience Poster Session</p>
+<section class="welcome" id="welcome" aria-label="How to use this guide">
+ <div class="in">
+  <p class="ey">Poster 15 · Guided tour</p>
   <h1>Cortical <span class="cd">corollary discharge</span> circuits for coordinated dexterous movement</h1>
-  <p class="by"><b>Mohanad El&#8209;Sobky</b> &amp; Hemanth Mohan</p></div><div class="lift"><i></i><span>Swipe up</span></div></div>
-<div class="fly" id="fly" aria-hidden="true"></div>
+  <p class="by"><b>Mohanad El&#8209;Sobky</b> &amp; Hemanth Mohan · UTHealth Houston</p>
+  <h2 class="howh">How to use this guide</h2>
+  <ol class="how">
+   <li><span class="ic"><span class="mb"><i><b></b></i><i><b></b></i><i><b style="animation:none"></b></i></span></span><span>Each part of the poster plays by itself. The bar at the top shows how much is left.</span></li>
+   <li><span class="ic"><span class="ms"><b></b></span></span><span>When it ends, a question appears. <b>Slide right</b> to go on.</span></li>
+   <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 4v15M15.5 4v15" stroke="currentColor" stroke-width="1.5"/></svg></span><span>Tap <b>Poster</b> at the top any time to jump to any part.</span></li>
+  </ol>
+  <p class="meta">10 parts · about 3 minutes · no sound</p>
+  <div class="slider" aria-label="Slide right to start"><div class="fill"></div><span class="lbl">Slide to start</span><span class="knob"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+  <p class="loading">Getting the first part ready…</p>
+ </div>
+</section>
 
-<div class="qintro" id="qintro"><div class="in">
-  <p class="ey">Poster · 32nd Annual Neuroscience Poster Session</p>
-  <h1>Cortical <span class="cd">corollary discharge</span> circuits for coordinated dexterous movement</h1>
-  <p class="by"><b>Mohanad El&#8209;Sobky</b> &amp; Hemanth Mohan</p>
-  <p class="how"><i>A</i>Tap the red letter Mo points to</p>
-  <p class="how2">Each letter is that part of the poster, moving.</p>
-</div></div>
-<div class="qlab" id="qlab" hidden aria-live="polite"><span class="k"></span><span class="t"></span></div>
-<nav class="dock" id="dock" aria-label="Parts of the poster"></nav>
+<header class="hud" id="hud" hidden>
+ <div class="tsegs" aria-hidden="true"></div>
+ <div class="row"><span class="band pill"></span><span class="cnt"></span><span class="left"></span>
+  <button class="pbtn" id="pbtn" type="button" aria-label="Show the whole poster"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 4v15M15.5 4v15" stroke="currentColor" stroke-width="1.5"/></svg><span>Poster</span></button></div>
+</header>
+<div class="narr" id="cap" hidden aria-live="polite"><p class="nt"></p></div>
+<div class="hint" id="hint" hidden>This part plays by itself. When the bar is full, you can go on.</div>
+
+<div class="ask2" id="ask2" hidden>
+ <div class="in">
+  <h2 class="q"></h2>
+  <p class="nx"><span class="k">Next</span><span class="band pill"></span><span class="nm"></span></p>
+  <div class="slider" aria-label="Slide right to continue"><div class="fill"></div><span class="lbl">Slide to continue</span><span class="knob"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+  <div class="sm"><button type="button" class="back">&larr; Back</button><button type="button" class="again">&#8635; Watch again</button></div>
+ </div>
+</div>
+
+<div class="flight" id="flight" hidden aria-hidden="true">
+ <div class="fv"><img class="poster" alt="" decoding="async"><div class="hl"></div></div>
+ <p class="fcap"><span class="k">Next on the poster</span><span class="band pill"></span><span class="nm"></span></p>
+</div>
+
+<div class="pmap" id="map" hidden role="dialog" aria-label="The whole poster">
+ <div class="mtop"><h2>Which part do you want to revisit?</h2><button type="button" class="mx" aria-label="Close">&#10005;</button></div>
+ <div class="mstage"><img class="poster" alt="The poster" decoding="async"><div class="regs"></div></div>
+ <div class="plist"></div>
+</div>
+
+<section class="end" id="end" hidden aria-label="What we test next">
+ <div class="in">
+  <p class="ey rise">What it means</p>
+  <h2 class="rise">Next: the gaps we close</h2>
+  <ol>
+   <li class="rise"><i>1</i><div><b>Is it causal?</b><span class="d">Silence <span class="fl">FLMo</span> (hM4Di + DCZ)</span></div></li>
+   <li class="rise"><i>2</i><div><b>Same trial, both areas?</b><span class="d">One two-photon field over both</span></div></li>
+   <li class="rise"><i>3</i><div><b>Which <span class="fl">FLMo</span> cells reach <span class="s1">S1Oro</span>?</b><span class="d">Retrograde tracer into <span class="s1">S1Oro</span></span></div></li>
+   <li class="rise"><i>4</i><div><b>Is the link direct?</b><span class="d">ChR2 in <span class="fl">FLMo</span> axons, patch <span class="s1">S1Oro</span></span></div></li>
+   <li class="rise"><i>5</i><div><b>Is self-made touch the one turned down?</b><span class="d">Self-made vs piezo touch</span></div></li>
+  </ol>
+  <p class="small rise">In progress in the lab.</p>
+  <p class="thanks rise">Thank you for visiting poster 15. Questions? Ask Mohanad.</p>
+  <p class="mail rise"><a href="mailto:mohanad.h.elsobky@uth.tmc.edu">mohanad.h.elsobky@uth.tmc.edu</a></p>
+  <div class="btns rise"><button type="button" class="open-map">Revisit a part</button><button type="button" class="again">Start over</button></div>
+ </div>
+</section>
+
 <main id="decks">
 <!-- ======================================================================================= the trial -->
 <section id="trial" class="deck" aria-label="One trial, scroll to move through time">
@@ -475,78 +589,11 @@ html.iosbar,html.iosbar body{height:auto;overflow:visible} html.iosbar body::aft
  </div></div>
 </section>
 
-<!-- chapter decks (charts.js) go here -->
+<!-- the chapter decks (charts.js, f1clip.js, gijclip.js, qclip.js, hclip.js) are added here -->
 
-<section id="reference" class="deck deck-read" aria-label="Statistics, next experiments, methods and contact">
- <div class="scroller" tabindex="-1">
-<!-- ======================================================================================= reading sections -->
-<section id="next" class="flat"><div class="wrap">
-  <p class="tag">Stop H · next (in progress)</p>
-  <div class="sechead"><h2>How we will test it</h2></div>
-  <div class="cards big">
-    <div class="card"><h3>Trace it</h3><p>Which FLMo neurons reach S1Oro?</p></div>
-    <div class="card"><h3>Silence FLMo</h3><p>Does the S1Oro drop vanish?</p></div>
-  </div>
-  <p class="small">Retrograde tracer from S1Oro; chemogenetic silencing (hM4Di + DCZ) while imaging S1Oro.</p>
-</div></section>
-
-<section id="stats" class="flat"><div class="wrap">
-  <p class="tag">The numbers behind the poster</p>
-  <div class="sechead"><h2>Statistics behind the poster</h2></div>
-  <h3 class="th">Every mouse <span>(unit = mouse; value = the median of its neurons)</span></h3>
-  <div class="tbl"><table>
-    <thead><tr><th>Group</th><th class="n">Mice</th><th class="n">Median</th><th>Direction</th><th class="n">p</th></tr></thead>
-    <tbody>
-      <tr><td>FLMo<span class="t it">IT</span><small>4,679 neurons</small></td><td class="n">8</td><td class="n">+3.09%</td><td>7 of 8 above 0</td><td class="n"><b>0.023</b><small>lowest possible 0.0078</small></td></tr>
-      <tr><td>FLMo<span class="t pt">PT</span><small>1,212 neurons</small></td><td class="n">4</td><td class="n">&minus;1.75%</td><td>4 of 4 below 0</td><td class="n">0.125<small>lowest possible 0.125</small></td></tr>
-      <tr><td>S1Oro<span class="t it">IT</span><small>1,418 neurons</small></td><td class="n">5</td><td class="n">&minus;0.82%</td><td>4 of 5 below 0</td><td class="n">0.625<small>lowest possible 0.0625</small></td></tr>
-      <tr><td>S1Oro<span class="t pt">PT</span><small>1,034 neurons</small></td><td class="n">3</td><td class="n">&minus;7.30%</td><td>3 of 3 below 0</td><td class="n">0.25<small>lowest possible 0.25</small></td></tr>
-    </tbody>
-  </table></div>
-  <p class="small">Median: of the mice&rsquo;s values (&Delta;F/F, %). Each group against zero: exact two&#8209;sided Wilcoxon signed&#8209;rank test. With 3, 4 or 5 mice this test cannot reach p&nbsp;&lt;&nbsp;0.05 even when every mouse changes in the same direction (lowest possible p: 0.25, 0.125 and 0.0625), so for those groups the direction across mice is reported.</p>
-  <p class="small"><b>FLMo IT vs S1Oro PT:</b> difference between the group medians +10.39 percentage points; exact two&#8209;sided Mann&ndash;Whitney U&nbsp;=&nbsp;24, p&nbsp;=&nbsp;0.012 (8 vs 3 mice). U&nbsp;=&nbsp;24&nbsp;=&nbsp;8&nbsp;&times;&nbsp;3 means complete separation, and 0.012 is the lowest p this test can give with these group sizes.</p>
-  <h3 class="th">Every neuron in one example session <span>(unit = neuron)</span></h3>
-  <div class="tbl"><table>
-    <thead><tr><th>Group</th><th class="n">Neurons</th><th class="n">Median</th><th class="n">p</th></tr></thead>
-    <tbody>
-      <tr><td>FLMo<span class="t it">IT</span></td><td class="n">404</td><td class="n">+11.85%</td><td class="n">6.3&nbsp;&times;&nbsp;10<sup>&minus;65</sup></td></tr>
-      <tr><td>FLMo<span class="t pt">PT</span></td><td class="n">131</td><td class="n">&minus;3.84%</td><td class="n">1.9&nbsp;&times;&nbsp;10<sup>&minus;12</sup></td></tr>
-      <tr><td>S1Oro<span class="t it">IT</span></td><td class="n">122</td><td class="n">&minus;0.84%</td><td class="n">0.11</td></tr>
-      <tr><td>S1Oro<span class="t pt">PT</span></td><td class="n">244</td><td class="n">&minus;5.97%</td><td class="n">9.2&nbsp;&times;&nbsp;10<sup>&minus;28</sup></td></tr>
-    </tbody>
-  </table></div>
-  <p class="small">Median: of the neurons&rsquo; values (&Delta;F/F, %). Two&#8209;sided Wilcoxon signed&#8209;rank test against zero. Neurons from one session are not independent samples of the population, so these tests describe the example sessions shown on the poster; the across&#8209;mouse tests above carry the claim.</p>
-  <p class="small">Measure: each neuron&rsquo;s mean &Delta;F/F from 0.5 to 4&nbsp;s after hand lift, relative to the quiet first 1.2&nbsp;s of the same trial (0&nbsp;=&nbsp;no change). Each mouse is the median of its neurons. All sessions recorded at 30&nbsp;frames/s.</p>
-</div></section>
-
-<section id="methods" class="flat"><div class="wrap">
-  <p class="tag">Methods</p>
-  <div class="sechead"><h2>Methods in brief</h2></div>
-  <dl>
-    <dt>Mice and cell types</dt><dd>IT neurons: PlexinD1&#8209;CreER &times; jGCaMP8m. PT neurons: Fezf2&#8209;CreER &times; jGCaMP8m. Cre activated with tamoxifen.</dd>
-    <dt>Window and areas</dt><dd>A cranial window over FLMo and S1Oro. S1Oro (face touch) and the forelimb touch area (S1FL) were located by intrinsic signal imaging, and each field was placed on the Allen atlas.</dd>
-    <dt>Imaging and behaviour</dt><dd>Two&#8209;photon calcium imaging during head&#8209;fixed feeding. A rotor delivers a food pellet; the mouse licks, takes the pellet into its mouth, lifts its hands and eats in repeated bite cycles. Side and front cameras record at 150&nbsp;frames/s; paws, nose and pellet are tracked with DeepLabCut.</dd>
-    <dt>Measure</dt><dd>&Delta;F/F relative to the first 1.2&nbsp;s of each trial; each neuron&rsquo;s mean from 0.5 to 4&nbsp;s after hand lift. Across mice, each mouse is the median of its neurons; sessions at 30&nbsp;frames/s.</dd>
-    <dt>Statistics</dt><dd>Exact two&#8209;sided Wilcoxon signed&#8209;rank tests against zero; exact two&#8209;sided Mann&ndash;Whitney U for FLMo IT vs S1Oro PT.</dd>
-    <dt>This page</dt><dd>The opening shows real recordings: each field&rsquo;s own image (maximum projection), its neurons&rsquo; outlines and calcium signals on one typical trial (the trial closest to the session&rsquo;s average), this mouse&rsquo;s window photo (recoloured from its green&#8209;light original to tissue tones) with every field placed by its blood vessels, and the head bar drawn from its machinist drawing. The head, cement and bite bars are an illustration.</dd>
-  </dl>
-  <p class="refs">References (as on the poster): Allen CCFv3 (Wang et al. 2020); Straka et al. 2018; Brooks &amp; Cullen 2019; Matho et al. 2021; Ray et al. 2020; Mohan et al. 2023; An et al. 2026; DeepLabCut (Mathis et al. 2018).</p>
-</div></section>
-
-<section id="contact" class="flat"><div class="wrap">
-  <p class="tag">Contact</p>
-  <div class="sechead"><h2>Questions or ideas?</h2></div>
-  <div class="contact">
-    <div class="who"><b>Mohanad El&#8209;Sobky</b><span>Mohan Lab · Department of Neurobiology &amp; Anatomy · UTHealth Houston</span></div>
-    <a class="mail" id="mail" href="mailto:mohanad.h.elsobky@uth.tmc.edu">mohanad.h.elsobky@uth.tmc.edu</a>
-    <button id="copy" type="button">Copy email</button>
-  </div>
-</div></section>
-<footer><div class="wrap">Unpublished data, shared for the 32nd Annual Neuroscience Poster Session, UTHealth Houston, 5 December 2026. Please do not reproduce without permission. &copy; 2026 Mohanad El&#8209;Sobky and Hemanth Mohan.</div></footer>
- </div>
-</section>
+<section id="reference" class="deck" hidden></section>
 </main>
 
-<script type="module" src="js/quick.js?v=24"></script>
+<script type="module" src="js/tour.js?v=17"></script>
 </body>
 </html>
