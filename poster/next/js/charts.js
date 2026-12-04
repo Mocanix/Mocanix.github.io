@@ -11,16 +11,17 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 // --------------------------------------------------------------------------------------------------- chapter shell
 function makeChapter({ id, h, tag, steps }) {
-  const sec = document.createElement('section'); sec.className = 'pin ch'; sec.id = id; sec.style.setProperty('--h', h);
-  sec.innerHTML = `<div class="stage"><canvas class="chc" aria-hidden="true"></canvas><div class="chtext"><p class="tag">${tag}</p>${
-    steps.map((s) => `<div class="step" data-a="${s.a}" data-b="${s.b}"><h3>${s.t}</h3><p>${s.p}</p></div>`).join('')}</div></div>`;
-  document.getElementById('chapters').appendChild(sec);
+  const sec = document.createElement('section'); sec.className = 'deck ch'; sec.id = id;
+  sec.innerHTML = `<div class="scroller" tabindex="-1"><div class="spacer" style="--h:${h}"><div class="stage"><canvas class="chc" aria-hidden="true"></canvas><div class="chtext"><p class="tag">${tag}</p>${
+    steps.map((s) => `<div class="step" data-a="${s.a}" data-b="${s.b}"><h3>${s.t}</h3><p>${s.p}</p></div>`).join('')}</div><div class="cue ccue" aria-hidden="true">Scroll<i></i></div></div></div></div>`;
+  document.getElementById('decks').insertBefore(sec, document.getElementById('reference'));
   const cv = sec.querySelector('canvas'), ctx = cv.getContext('2d'), st = [...sec.querySelectorAll('.step')];
+  st.cue = sec.querySelector('.ccue');
   const size = () => { const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); return d; };
   let dpr = size(); addEventListener('resize', () => { dpr = size(); });
   return { sec, cv, ctx, st, get dpr() { return dpr; } };
 }
-function steps(st, p) { for (const s of st) s.classList.toggle('on', p >= +s.dataset.a && p < +s.dataset.b); }
+function steps(st, p) { for (const s of st) s.classList.toggle('on', p >= +s.dataset.a && p < +s.dataset.b); if (st.cue) st.cue.style.opacity = 1 - ss(0.008, 0.035, p); }
 // the plot area: right of the text on wide screens, above it on phones
 function plotBox(W, H, d) {
   const wide = W / d >= 900;
@@ -79,6 +80,10 @@ function swarm(vals, binW) {
   return out.map(({ v, k }) => ({ v, dx: (k % 2 ? 1 : -1) * Math.ceil(k / 2) }));
 }
 
+function anchorFn(ch, fx, fy) {
+  return () => { const r = ch.cv.getBoundingClientRect(), d = ch.dpr, B = plotBox(ch.cv.width, ch.cv.height, d); return { x: r.left + (B.x + B.w * fx) / d, y: r.top + (B.y + B.h * fy) / d }; };
+}
+
 // --------------------------------------------------------------------------------------------------- build
 export async function build() {
   const D = await fetch('media/chapters.json').then((r) => r.json());
@@ -116,6 +121,7 @@ export async function build() {
       });
       font(ctx, d, 10, 600); ctx.fillStyle = C.ink3; ctx.textAlign = 'left'; ctx.fillText('SCHEMATIC, AS ON THE POSTER', B.x, top - 22 * d);
     } });
+    out[out.length - 1].anchor = anchorFn(ch, 0.85, 0.45);
   }
 
   // ============================================================ Poster 2: S1Oro, one neuron -> all -> IT vs PT -> every neuron
@@ -196,6 +202,7 @@ export async function build() {
         ctx.globalAlpha = 1;
       }
     } });
+    out[out.length - 1].anchor = anchorFn(ch, 0.72, 0.62);
   }
 
   // ============================================================ Poster 3: FLMo, IT vs PT
@@ -240,6 +247,7 @@ export async function build() {
         ctx.globalAlpha = 1;
       }
     } });
+    out[out.length - 1].anchor = anchorFn(ch, 0.3, 0.35);
   }
 
   // ============================================================ Poster 4: every mouse
@@ -276,6 +284,7 @@ export async function build() {
         font(ctx, d, 12.5, 700); ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.fillText('U = 24, p = 0.012', (xs[0] + xs[1]) / 2, by - 8 * d); ctx.restore();
       }
     } });
+    out[out.length - 1].anchor = anchorFn(ch, 0.3, 0.2);
   }
 
   // ============================================================ Poster 4: the take-home circuit
@@ -312,9 +321,16 @@ export async function build() {
         ctx.save(); ctx.strokeStyle = C.cd; ctx.lineWidth = 4 * d; ctx.setLineDash([10 * d, 7 * d]); ctx.lineCap = 'round';
         const px = lerp(s.x, e.x, q2), py = lerp(s.y, e.y, q2); ctx.beginPath(); ctx.moveTo(s.x + 6 * d, s.y); ctx.lineTo(px - 6 * d, py); ctx.stroke(); ctx.setLineDash([]);
         if (q2 > 0.96) { const ang = Math.atan2(e.y - s.y, e.x - s.x); ctx.fillStyle = C.cd; ctx.beginPath(); ctx.moveTo(e.x - 2 * d, e.y); ctx.lineTo(e.x - 18 * d * Math.cos(ang - 0.45), e.y - 18 * d * Math.sin(ang - 0.45)); ctx.lineTo(e.x - 18 * d * Math.cos(ang + 0.45), e.y - 18 * d * Math.sin(ang + 0.45)); ctx.fill(); }
-        font(ctx, d, 12, 700); ctx.fillStyle = C.cd; ctx.textAlign = 'center'; ctx.globalAlpha = ss(0.5, 0.62, p); ctx.fillText('proposed corollary discharge', (s.x + e.x) / 2, (s.y + e.y) / 2 - 12 * d); ctx.restore();
+        font(ctx, d, 12, 700); ctx.textAlign = 'center'; ctx.globalAlpha = ss(0.5, 0.62, p);
+        { const tx = (s.x + e.x) / 2, ty = (s.y + e.y) / 2 - 16 * d, tw = ctx.measureText('proposed corollary discharge').width + 16 * d;
+          ctx.fillStyle = 'rgba(7,9,13,.92)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(tx - tw / 2, ty - 13 * d, tw, 19 * d, 9 * d) : ctx.rect(tx - tw / 2, ty - 13 * d, tw, 19 * d); ctx.fill();
+          ctx.fillStyle = C.cd; ctx.fillText('proposed corollary discharge', tx, ty); }
+        ctx.restore();
       }
     } });
+    out[out.length - 1].anchor = anchorFn(ch, 0.5, 0.2);
+    out[out.length - 1].slots = () => { const r = ch.cv.getBoundingClientRect(), d = ch.dpr, B = plotBox(ch.cv.width, ch.cv.height, d), hh = B.h * 0.36, bw = B.w * 0.36;
+      const Lx = B.x, Rx = B.x + B.w - bw, y0 = B.y; return { it: { x: r.left + (Lx + 52 * d) / d, y: r.top + (y0 + hh * 0.48) / d }, pt: { x: r.left + (Rx + 52 * d) / d, y: r.top + (y0 + hh * 0.8) / d } }; };
   }
   return out;
 }

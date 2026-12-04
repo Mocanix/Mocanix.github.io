@@ -20,9 +20,8 @@ const R = [
 const COLS = [[0.7, 19.1, '1', 'Does motor cortex quiet self-made touch?'], [19.7, 33.2, '2', 'S1Oro: one session, then IT vs PT'], [33.8, 47.3, '3', 'FLMo: IT vs PT']];
 
 function goTo(id, p) {
-  const el = document.getElementById(id); if (!el) return;
-  const r = el.getBoundingClientRect(), span = Math.max(0, r.height - innerHeight);
-  scrollTo({ top: scrollY + r.top + p * span + (span ? 0 : -60), behavior: 'smooth' });
+  const el = document.getElementById(id); if (!el || !window.__decks) return;
+  if (el.classList.contains('deck')) window.__decks.go(id, p); else window.__decks.goEl(el);
 }
 
 export function build() {
@@ -42,7 +41,7 @@ export function build() {
   const open = () => {
     // highlight the panels of the section on screen
     const mid = innerHeight / 2; let cur = null;
-    for (const s of document.querySelectorAll('main > section, #chapters > section')) { const r = s.getBoundingClientRect(); if (r.top <= mid && r.bottom >= mid) cur = s.id; }
+    const on = document.querySelector('#decks > .deck.on'); cur = on ? on.id : null;
     for (const g of dlg.querySelectorAll('.rg')) g.classList.toggle('cur', R.find((x) => x[0] === g.dataset.id)[7] === cur);
     dlg.hidden = false; document.documentElement.classList.add('maplock'); dlg.querySelector('.x').focus();
   };

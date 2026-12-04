@@ -25,8 +25,10 @@
   color-scheme: dark;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{background:var(--bg);-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
 a{color:inherit}
 .fl{color:var(--fl)} .s1{color:var(--s1t)} .it{color:var(--it)} .pt{color:var(--pt)} .cd{color:var(--cd)}
 .wrap{max-width:1080px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
@@ -43,9 +45,45 @@ a{color:inherit}
 
 @media (max-width:480px){ .top .brand .bx{display:none} .mapbtn{padding:8px 11px} }
 #dive .stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(to top,rgba(5,7,10,.92),rgba(5,7,10,.55) 45%,rgba(5,7,10,0));pointer-events:none;z-index:2}
-/* pinned scenes */
-.pin{position:relative;height:calc(var(--h) * 1vh);height:calc(var(--h) * 1svh)}
-.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+/* decks: one at a time, each scrolls inside itself (so Safari's toolbar never jumps), arrows between them */
+#decks{position:fixed;inset:0;overflow:hidden;background:var(--bg)}
+.deck{position:absolute;inset:0;visibility:hidden;background:var(--bg);will-change:clip-path,transform}
+.deck.on{visibility:visible}
+.scroller{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;outline:none}
+.scroller::-webkit-scrollbar{display:none}
+.spacer{position:relative;height:calc(var(--h) * 1vh);height:calc(var(--h) * 1dvh)}
+.stage{position:sticky;top:0;height:100vh;height:100dvh;overflow:hidden}
+.deck-read .scroller{padding-top:calc(env(safe-area-inset-top,0px) + 40px)}
+/* progress segments */
+.segs{position:fixed;z-index:45;left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 4px);display:flex;gap:4px;pointer-events:none}
+.segs i{flex:1;height:2.5px;border-radius:2px;background:rgba(238,241,245,.16);overflow:hidden;position:relative}
+.segs i b{position:absolute;inset:0;width:0;background:var(--ink);border-radius:2px}
+.tbtns{display:flex;gap:8px;align-items:center;pointer-events:auto}
+.iconbtn{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line2);background:rgba(13,17,23,.72);color:var(--ink);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer}
+.iconbtn .fi{display:none} .isfs .iconbtn .fi{display:inline} .isfs .iconbtn .fo{display:none}
+/* findings tray: one glyph per deck seen */
+.tray{display:flex;gap:6px;align-items:center;pointer-events:auto;min-height:36px}
+.tg{width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);background:rgba(13,17,23,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:grid;place-items:center;cursor:pointer;padding:0}
+.tg svg{width:24px;height:24px;display:block}
+.tg.new{box-shadow:0 0 0 2px rgba(238,241,245,.85),0 0 22px rgba(238,241,245,.35)}
+@media (max-width:640px){ .tray{position:fixed;left:max(14px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 54px);gap:5px} .tg{width:28px;height:28px;border-radius:8px} .tg svg{width:19px;height:19px} .mapbtn .ml{display:none} .mapbtn{padding:9px 10px} }
+/* the question arrows between decks */
+.next{position:fixed;z-index:46;border:0;background:none;padding:0;cursor:pointer;color:var(--ink);font:inherit}
+.next .nin{display:flex;align-items:center;gap:14px;padding:12px 12px 12px 20px;border-radius:999px;background:rgba(14,19,26,.86);border:1px solid rgba(238,241,245,.22);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 10px 40px rgba(0,0,0,.55);position:relative;overflow:hidden;max-width:min(420px,calc(100vw - 32px))}
+.next .q{font:650 clamp(15px,1.5vw,18px)/1.25 var(--disp);letter-spacing:-.005em;text-align:left}
+.next .arw{flex:none;width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;animation:nudge 1.8s ease-in-out infinite}
+.next .nin::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.18) 45%,transparent 70%);transform:translateX(-120%)}
+.next.show .nin::after{animation:sheen 1.4s .5s ease-out 1}
+@keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+@keyframes sheen{to{transform:translateX(120%)}}
+.prevbtn{position:fixed;z-index:44;left:50%;top:calc(env(safe-area-inset-top,0px) + 56px);transform:translateX(-50%);display:inline-flex;align-items:center;gap:7px;font:600 11.5px/1 var(--sans);color:var(--ink2);
+  background:rgba(13,17,23,.7);border:1px solid var(--line);border-radius:999px;padding:7px 12px;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+@media (max-width:640px){ .prevbtn{top:calc(env(safe-area-inset-top,0px) + 92px)} }
+.fly{position:fixed;inset:0;z-index:50;pointer-events:none}
+.fly .fg{position:absolute;left:0;top:0;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(13,17,23,.85);border:1px solid rgba(238,241,245,.4);box-shadow:0 0 30px rgba(238,241,245,.25)}
+.fly .fg svg{width:24px;height:24px}
+.fly .fl2{position:absolute;left:0;top:0;font:700 12px/1.2 var(--sans);color:var(--ink);white-space:nowrap;text-shadow:0 1px 10px #000}
 
 /* ---------- the zoom-out */
 #dive .stage{background:radial-gradient(120% 90% at 50% 40%,#0b1016 0%,#06080b 70%)}
@@ -176,6 +214,22 @@ html.maplock,html.maplock body{overflow:hidden}
 .msvg .ft{font:600 .62px/1.25 var(--sans);color:#2b2f36}
 .mapnote{font-size:12.5px;color:var(--ink3);margin:10px 2px 0}
 @media (max-width:600px){ .msvg .ft{font-size:.9px} }
+/* where the question arrow sits at the end of each deck (it moves around on purpose) */
+.next{display:flex;pointer-events:none} .next .nin{pointer-events:auto}
+@media (min-width:900px){
+  .next.pos-a{right:6vw;top:44%} .next.pos-b{left:0;right:0;justify-content:center;bottom:86px} .next.pos-c{right:7vw;bottom:12%}
+  .next.pos-d{left:max(48px,4vw);bottom:11%} .next.pos-e{right:6vw;top:17%} .next.pos-f{right:6vw;bottom:13%}
+  .next.pos-g{left:0;right:0;justify-content:center;bottom:7%}
+}
+@media (max-width:899px){
+  .next{left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);justify-content:center}
+  .next.pos-b,.next.pos-e{justify-content:flex-end} .next.pos-c,.next.pos-f{justify-content:flex-start}
+  .next .nin{max-width:100%}
+  .chtext,#dive .dcap,.caps{transition:transform .5s cubic-bezier(.2,.9,.2,1),opacity .4s ease}
+  html.endnext .chtext,html.endnext #dive .dcap.on{transform:translateY(-76px)}
+}
+.ccue{z-index:3}
+html.endnext #dive .rail{opacity:0;transition:opacity .4s}
 /* chapters (charts.js) */
 .ch .stage{background:var(--bg)}
 .chc{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -195,14 +249,23 @@ html.maplock,html.maplock body{overflow:hidden}
 </head>
 <body>
 
+<div class="segs" aria-hidden="true"></div>
 <div class="top">
   <a class="brand" href="#dive"><b>Mohan Lab</b><span class="bx"> · Poster companion</span></a>
-  <button class="mapbtn" id="mapbtn" type="button" aria-haspopup="dialog" aria-controls="map"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2" width="4" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="6.5" y="2" width="4" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="11.5" y="2" width="3" height="5.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="11.5" y="8.5" width="3" height="5.5" rx="1" fill="currentColor"/></svg>Poster map</button>
+  <div class="tray" id="tray" aria-label="What you have seen so far"></div>
+  <div class="tbtns">
+  <button class="iconbtn" id="fsbtn" type="button" aria-label="Full screen" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path class="fo" d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path class="fi" d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="mapbtn" id="mapbtn" type="button" aria-haspopup="dialog" aria-controls="map"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2" width="4" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="6.5" y="2" width="4" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="11.5" y="2" width="3" height="5.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="11.5" y="8.5" width="3" height="5.5" rx="1" fill="currentColor"/></svg><span class="ml">Poster map</span></button>
+  </div>
 </div>
+<button class="prevbtn" id="prevbtn" type="button" hidden><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span></button>
+<button class="next" id="nextbtn" type="button" hidden><span class="nin"><span class="q"></span><span class="arw"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></button>
+<div class="fly" id="fly" aria-hidden="true"></div>
 
-<main>
+<main id="decks">
 <!-- ======================================================================================= the zoom-out -->
-<section id="dive" class="pin" style="--h:640" aria-label="From the neurons out to the mouse">
+<section id="dive" class="deck" aria-label="From the neurons out to the mouse">
+ <div class="scroller" tabindex="-1"><div class="spacer" style="--h:520">
   <div class="stage">
     <div class="boot" aria-hidden="true"></div>
     <canvas id="gl" aria-hidden="true"></canvas>
@@ -221,7 +284,7 @@ html.maplock,html.maplock body{overflow:hidden}
     <div class="dcap" data-a="0.17" data-b="0.30"><p class="k">02 <span>Rising</span></p>
       <h3>Up to the surface of the brain</h3>
       <p>The microscope focuses below the surface. Rising out of focus, the brain&rsquo;s surface and its blood vessels come into view.</p></div>
-    <div class="dcap" data-a="0.30" data-b="0.50"><p class="k">03 <span>The surface</span></p>
+    <div class="dcap" data-a="0.30" data-b="0.48"><p class="k">03 <span>The surface</span></p>
       <h3>Where the field sits</h3>
       <p>This mouse&rsquo;s own window photo. The square is the field, placed by matching its blood vessels. The outlines are <span class="fl">FLMo</span>, <span class="s1">S1Oro</span> and the forelimb touch area, located by intrinsic&#8209;signal imaging (poster panel&nbsp;D).</p></div>
     <div class="dcap" data-a="0.48" data-b="0.64"><p class="k">04 <span>The window</span></p>
@@ -234,10 +297,12 @@ html.maplock,html.maplock body{overflow:hidden}
     <ol class="rail" aria-hidden="true"><li>Field</li><li>Rise</li><li>Surface</li><li>Window</li><li>Head bar</li></ol>
     <div class="scale" aria-hidden="true"><i></i><b>100 µm</b></div>
   </div>
+ </div></div>
 </section>
 
 <!-- ======================================================================================= the trial -->
-<section id="trial" class="pin" style="--h:1150" aria-label="One trial, scroll to move through time">
+<section id="trial" class="deck" aria-label="One trial, scroll to move through time">
+ <div class="scroller" tabindex="-1"><div class="spacer" style="--h:1150">
   <div class="stage">
     <div class="inst">
       <div class="ihead">
@@ -271,11 +336,23 @@ html.maplock,html.maplock body{overflow:hidden}
       </div>
     </div>
   </div>
+</div></div>
 </section>
 
-<div id="chapters"></div>
+<!-- chapter decks (charts.js) go here -->
 
+<section id="reference" class="deck deck-read" aria-label="Statistics, next experiments, methods and contact">
+ <div class="scroller" tabindex="-1">
 <!-- ======================================================================================= reading sections -->
+<section id="next" class="flat"><div class="wrap">
+  <p class="tag">Poster 4 · next (in progress)</p>
+  <div class="sechead"><h2>Next experiments</h2></div>
+  <div class="cards">
+    <div class="card"><h3>Which FLMo neurons project to S1Oro?</h3><p>A retrograde tracer injected into S1Oro labels the FLMo neurons that send axons there. Imaging these labelled neurons tests whether the cells that project to S1Oro are the ones most strongly correlated with it.</p></div>
+    <div class="card"><h3>Is FLMo needed for the drop in S1Oro?</h3><p>FLMo is silenced chemogenetically (hM4Di, activated by DCZ) while S1Oro is imaged. If the S1Oro PT decrease goes away, FLMo is required for it: a direct test of cause.</p></div>
+  </div>
+</div></section>
+
 <section id="stats" class="flat"><div class="wrap">
   <p class="tag">Poster 4 · the numbers</p>
   <div class="sechead"><h2>Statistics behind the poster</h2></div>
@@ -305,15 +382,6 @@ html.maplock,html.maplock body{overflow:hidden}
   <p class="small">Measure: each neuron&rsquo;s mean &Delta;F/F from 0.5 to 4&nbsp;s after hand lift, relative to the quiet first 1.2&nbsp;s of the same trial (0&nbsp;=&nbsp;no change). Each mouse is the median of its neurons. All sessions recorded at 30&nbsp;frames/s.</p>
 </div></section>
 
-<section id="next" class="flat"><div class="wrap">
-  <p class="tag">Poster 4 · next (in progress)</p>
-  <div class="sechead"><h2>Next experiments</h2></div>
-  <div class="cards">
-    <div class="card"><h3>Which FLMo neurons project to S1Oro?</h3><p>A retrograde tracer injected into S1Oro labels the FLMo neurons that send axons there. Imaging these labelled neurons tests whether the cells that project to S1Oro are the ones most strongly correlated with it.</p></div>
-    <div class="card"><h3>Is FLMo needed for the drop in S1Oro?</h3><p>FLMo is silenced chemogenetically (hM4Di, activated by DCZ) while S1Oro is imaged. If the S1Oro PT decrease goes away, FLMo is required for it: a direct test of cause.</p></div>
-  </div>
-</div></section>
-
 <section id="methods" class="flat"><div class="wrap">
   <p class="tag">Methods</p>
   <div class="sechead"><h2>Methods in brief</h2></div>
@@ -337,9 +405,10 @@ html.maplock,html.maplock body{overflow:hidden}
     <button id="copy" type="button">Copy email</button>
   </div>
 </div></section>
-</main>
-
 <footer><div class="wrap">Unpublished data, shared for the 32nd Annual Neuroscience Poster Session, UTHealth Houston, 5 December 2026. Please do not reproduce without permission. &copy; 2026 Mohanad El&#8209;Sobky and Hemanth Mohan.</div></footer>
+ </div>
+</section>
+</main>
 
 <script type="module" src="js/main.js"></script>
 </body>
