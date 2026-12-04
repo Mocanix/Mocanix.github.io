@@ -30,9 +30,9 @@ function plotBox(W, H, d) {
 
 // --------------------------------------------------------------------------------------------------- drawing kit
 function font(ctx, d, px, w = 500) { ctx.font = `${w} ${px * d}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`; }
-function timeAxis(ctx, d, X, y, x0 = -2, x1 = 4, label = 'time from hand lift (s)') {
+function timeAxis(ctx, d, X, y, x0 = -2, x1 = 4, label = 'time from hand lift (s)', step = 1) {
   font(ctx, d, 10.5); ctx.fillStyle = C.ink3; ctx.textAlign = 'center';
-  for (let s = Math.ceil(x0); s <= x1; s++) ctx.fillText((s > 0 ? '+' : s < 0 ? '−' : '') + Math.abs(s), X(s), y + 14 * d);
+  for (let s = Math.ceil(x0); s <= x1; s += step) ctx.fillText((s > 0 ? '+' : s < 0 ? '−' : '') + Math.abs(s), X(s), y + 14 * d);
   if (label) { ctx.fillText(label, X((x0 + x1) / 2), y + 30 * d); }
 }
 function evLines(ctx, d, X, top, bot, ev, a = 1, labels = true) {
@@ -129,66 +129,184 @@ export async function build() {
     out[out.length - 1].anchor = anchorFn(ch, 0.85, 0.45);
   }
 
-  // ============================================================ Poster 2: S1Oro, one neuron -> all -> IT vs PT -> every neuron
+  // ============================================================ Poster 2 (stop D): S1Oro. One cell -> every cell -> the map -> IT vs PT
+  // Mo 2026-12-03 23:42: one cell's trace draws over time like the trial video, with its heat-map row filling underneath in the
+  // poster's colours; the camera pulls back and every cell does the same; the traces go, and the rows close up into the poster's
+  // G2 map. Each row closes up at the moment its cell reaches its peak, so the map assembles at the rhythm of the peak times
+  // (build/data.py prints them: 105 of the 122 cells peak between -0.75 and -0.25 s from hand lift, around the session's median
+  // lick -0.68 s and pellet in mouth -0.36 s), and the room the rows give up is where their average (the poster's G3) then
+  // draws. The one cell is the poster's G1 cell (its 95-trial average = its row in G2). Every strip is cut from s1_g2.webp,
+  // the poster's own G2 pixels; the traces are the same cells' trial averages (media/s1_g2.json, whole %).
   {
     const g1 = D.g1, it = G.s1oro_IT, pt = G.s1oro_PT;
+    const C2 = await fetch('media/s1_g2.json').then((r) => r.json());
+    const N = C2.n, R1 = C2.r1, LO = C2.lim[0], HI = C2.lim[1], ROWS = C2.rows, TPK = C2.pk.map((k) => T0 + k * DT), PL = D.lim.pop;
+    const LUT = Array.from({ length: 256 }, (_, i) => '#' + C2.lut.slice(i * 6, i * 6 + 6));
+    const vcol = (v) => LUT[Math.round(clamp((v - LO) / (HI - LO), 0, 1) * 255)];
+    const TOP1 = 80;                                                 // the one cell's axis: -30 .. +80 % (it peaks at +72 %)
     const ch = makeChapter({ id: 'ch-s1oro', h: 760, tag: 'Stop D · S1Oro', steps: [
-      { a: 0, b: 0.14, t: 'One <span class="s1">S1Oro</span> neuron' },
-      { a: 0.14, b: 0.34, t: 'Trial after trial, it fires as food reaches the mouth' },
-      { a: 0.34, b: 0.56, t: `All ${it.n}: a peak, then back to baseline` },
-      { a: 0.56, b: 0.80, t: '<span class="pt">PT</span> neurons fall and stay down' },
+      { a: 0, b: 0.118, t: 'One <span class="s1">S1Oro</span> neuron' },
+      { a: 0.118, b: 0.258, t: 'It fires as food reaches the mouth' },
+      { a: 0.258, b: 0.395, t: `Now all ${N} neurons` },
+      { a: 0.395, b: 0.565, t: 'They peak together, then back to baseline' },
+      { a: 0.565, b: 0.80, t: '<span class="pt">PT</span> neurons fall and stay down' },
       { a: 0.80, b: 1.01, t: 'Each dot is one neuron', p: `<span class="it">IT</span> ${it.median > 0 ? '+' : '−'}${Math.abs(it.median).toFixed(2)}% · <span class="pt">PT</span> −${Math.abs(pt.median).toFixed(2)}%` }] });
     const sw = { it: swarm(it.level, 1.2), pt: swarm(pt.level, 1.2) };
+    const sweep = (a, b, p) => T0 + 6 * clamp((p - a) / (b - a), 0, 1);      // a playhead: trial time at scroll position p
+    const evs = [['lick', it.ev.lick], ['pim', it.ev.pim], ['lift', 0]], evName = { lick: 'lick', pim: 'pellet in mouth', lift: 'hand lift' };
+    function evl(ctx, d, X, top, bot, a, upTo = 99) {               // event lines, with a halo in the page colour (the poster: white)
+      ctx.save(); ctx.lineCap = 'butt';
+      for (const [k, x] of evs) {
+        const q = a * ss(x - 0.02, x + 0.12, upTo); if (q <= 0.01) continue; ctx.globalAlpha = q;
+        ctx.strokeStyle = 'rgba(10,12,16,.6)'; ctx.lineWidth = (k === 'lift' ? 4.8 : 4) * d; ctx.beginPath(); ctx.moveTo(X(x), top); ctx.lineTo(X(x), bot); ctx.stroke();
+        ctx.strokeStyle = C[k]; ctx.lineWidth = (k === 'lift' ? 2.4 : 1.7) * d; ctx.beginPath(); ctx.moveTo(X(x), top); ctx.lineTo(X(x), bot); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    function cbar(ctx, x, top, bot, w, a) {                          // the poster's viridis, lim at the bottom -> top
+      if (a <= 0.01 || bot - top < 2) return; ctx.save(); ctx.globalAlpha = a; const n = 64, hh = (bot - top) / n;
+      for (let i = 0; i < n; i++) { ctx.fillStyle = LUT[Math.round((i + 0.5) / n * 255)]; ctx.fillRect(x, bot - (i + 1) * hh, w, hh + 0.75); }
+      ctx.restore();
+    }
+    function cticks(ctx, d, x, top, bot, lo, hi, a) {
+      if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; font(ctx, d, 10); ctx.fillStyle = C.ink3; ctx.textAlign = 'left';
+      for (let v = Math.ceil(lo / 20) * 20; v <= hi; v += 20) ctx.fillText((v < 0 ? '−' : '') + Math.abs(v), x, bot - (v - lo) / (hi - lo) * (bot - top) + 3.5 * d);
+      font(ctx, d, 10, 700); ctx.textAlign = 'center'; ctx.fillStyle = C.ink2; ctx.fillText('ΔF/F (%)', x - 2 * d, top - 8 * d); ctx.restore();
+    }
+    function pill(ctx, d, txt, cx, cy, a) {
+      ctx.save(); ctx.globalAlpha = a; font(ctx, d, 12, 700); const tw = ctx.measureText(txt).width + 16 * d;
+      ctx.fillStyle = 'rgba(7,9,13,.88)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(cx - tw / 2, cy - 13 * d, tw, 20 * d, 10 * d) : ctx.rect(cx - tw / 2, cy - 13 * d, tw, 20 * d); ctx.fill();
+      ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.fillText(txt, cx, cy + 1.5 * d); ctx.restore();
+    }
     out.push({ el: ch.sec, update(p) {
       steps(ch.st, p); const { ctx, cv } = ch, d = ch.dpr, W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H);
-      const B = plotBox(W, H, d);
-      // stage 0: the field with every neuron, the example neuron ringed
-      const q0 = 1 - ss(0.12, 0.2, p);
-      if (q0 > 0.01 && img.map) {
-        const S = Math.min(B.w, B.h), x = B.x + (B.w - S) / 2, y = B.y + (B.h - S) / 2, k = S / D.map.px, a = ss(0.0, 0.06, p) * q0;
-        ctx.save(); ctx.globalAlpha = a; ctx.drawImage(img.map, x, y, S, S);
-        for (let i = 0; i < D.map.loc.length; i++) { const [yy, xx] = D.map.loc[i]; ctx.fillStyle = 'rgba(0,191,191,.75)'; ctx.beginPath(); ctx.arc(x + xx * k, y + yy * k, 2.4 * d, 0, 7); ctx.fill(); }
-        const [cy, cx] = D.map.loc[g1.cell], pulse = 1 + 0.25 * Math.sin(performance.now() / 300);
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.arc(x + cx * k, y + cy * k, 11 * d * pulse, 0, 7); ctx.stroke();
-        ctx.restore();
-      }
-      // shared axes for the heat maps and traces
+      const B = plotBox(W, H, d), PW = B.w - 40 * d, X = (t) => B.x + (t - T0) / 6 * PW, axY = B.y + B.h;
       const hmH = B.h * 0.58, trTop = B.y + hmH + 16 * d, trH = B.h - hmH - 16 * d;
-      const X = (t) => B.x + (t - T0) / 6 * B.w;
-      const show = ss(0.13, 0.2, p);
-      if (show > 0.01) {
-        ctx.save(); ctx.globalAlpha = show;
-        const ev = { lick: g1.lick ? null : null, pim: it.ev.pim, lick2: it.ev.lick };
-        // which map
-        const qG1 = ss(0.15, 0.27, p), toMean1 = ss(0.27, 0.33, p), qG2 = ss(0.36, 0.48, p), qIP = ss(0.58, 0.68, p);
-        if (p < 0.345) { heat(ctx, img.g1, B.x, B.y, B.w, hmH, qG1 * g1.n, 1 - toMean1 * 0.65); }
-        else if (p < 0.565) { heat(ctx, img.g2, B.x, B.y, B.w, hmH, qG2 * it.n, 1 - ss(0.49, 0.55, p) * 0.6); }
-        else {
-          const half = (B.w - 12 * d) / 2;
-          heat(ctx, img.s1oro_IT, B.x, B.y, half, hmH, ss(0.57, 0.64, p) * it.n, 1 - ss(0.82, 0.88, p) * 0.85);
-          heat(ctx, img.s1oro_PT, B.x + half + 12 * d, B.y, half, hmH, qIP * pt.n, 1 - ss(0.82, 0.88, p) * 0.85);
-          font(ctx, d, 11, 700); ctx.textAlign = 'left'; ctx.fillStyle = C.it; ctx.fillText(`IT · ${it.n}`, B.x, B.y - 6 * d); ctx.fillStyle = C.pt; ctx.fillText(`PT · ${pt.n}`, B.x + half + 12 * d, B.y - 6 * d);
-        }
-        if (p < 0.565) { font(ctx, d, 11, 700); ctx.textAlign = 'left'; ctx.fillStyle = C.it; ctx.fillText(p < 0.345 ? `one neuron · ${g1.n} trials` : `IT · ${it.n} neurons`, B.x, B.y - 6 * d); }
-        evLines(ctx, d, X, B.y, B.y + hmH, { lick: it.ev.lick, pim: it.ev.pim }, 0.9 * (1 - ss(0.82, 0.86, p)), false);
-        // traces under the map
-        const yr = p < 0.345 ? [-20, 70] : [-12, 18];
-        const Y = (v) => trTop + (1 - (v - yr[0]) / (yr[1] - yr[0])) * trH;
-        if (p < 0.82) {
-          shadeWindow(ctx, d, X, trTop, trTop + trH, ss(0.56, 0.62, p));
-          zero(ctx, d, X, Y, -2, 4);
-          if (p < 0.345) trace(ctx, d, X, Y, g1.mean, T0, DT, C.it, 2.6, lerp(-2, 4, toMean1 > 0 ? 1 : qG1));
-          else {
-            band(ctx, X, Y, it.mean, it.sem, T0, DT, C.it, 0.22, lerp(-2, 4, ss(0.48, 0.54, p)));
-            trace(ctx, d, X, Y, it.mean, T0, DT, C.it, 2.8, lerp(-2, 4, ss(0.48, 0.54, p)));
-            if (p > 0.56) { band(ctx, X, Y, pt.mean, pt.sem, T0, DT, C.pt, 0.22, lerp(-2, 4, ss(0.68, 0.76, p))); trace(ctx, d, X, Y, pt.mean, T0, DT, C.pt, 2.8, lerp(-2, 4, ss(0.68, 0.76, p))); }
-          }
-          yTicks(ctx, d, Y, B.x, p < 0.345 ? [0, 50] : [-10, 0, 10]);
-          timeAxis(ctx, d, X, trTop + trH);
-        }
+      // the one-cell frame: its trace on top, its row just above the time axis
+      const sBot = axY - 3 * d, sTop = sBot - 18 * d, tTop = B.y + 30 * d, tBot = sTop - 16 * d;
+      const Y1 = (v) => tBot - (v - LO) / (TOP1 - LO) * (tBot - tTop);
+
+      // ---- stage 0: the field with every neuron; the example neuron ringed, then flown to the start of its trace
+      const q0 = 1 - ss(0.105, 0.135, p), S0 = Math.min(B.w, B.h), fx0 = B.x + (B.w - S0) / 2, fy0 = B.y + (B.h - S0) / 2, fk = img.map ? S0 / D.map.px : 1;
+      const [cy0, cx0] = D.map.loc[g1.cell];
+      if (q0 > 0.01 && img.map) {
+        const a = ss(0.0, 0.06, p) * q0;
+        ctx.save(); ctx.globalAlpha = a; ctx.drawImage(img.map, fx0, fy0, S0, S0);
+        for (let i = 0; i < D.map.loc.length; i++) { const [yy, xx] = D.map.loc[i]; ctx.fillStyle = 'rgba(0,191,191,.75)'; ctx.beginPath(); ctx.arc(fx0 + xx * fk, fy0 + yy * fk, 2.4 * d, 0, 7); ctx.fill(); }
+        if (p < 0.105) { const pulse = 1 + 0.25 * Math.sin(performance.now() / 300); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.arc(fx0 + cx0 * fk, fy0 + cy0 * fk, 11 * d * pulse, 0, 7); ctx.stroke(); }
         ctx.restore();
       }
-      // stage 4: every neuron as a dot
+      if (p >= 0.105 && p < 0.142) {
+        const q = ss(0.105, 0.14, p), x = lerp(fx0 + cx0 * fk, X(T0), q), y = lerp(fy0 + cy0 * fk, Y1(g1.mean[0]), q);
+        ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.arc(x, y, lerp(11, 5, q) * d, 0, 7); ctx.stroke();
+        ctx.globalAlpha = q; ctx.fillStyle = vcol(g1.mean[0]); ctx.beginPath(); ctx.arc(x, y, 3.4 * d, 0, 7); ctx.fill(); ctx.restore();
+      }
+
+      // ---- one cell -> every cell -> the map (p 0.115 .. 0.575)
+      const show = ss(0.115, 0.14, p) * (1 - ss(0.555, 0.575, p));
+      const u = ss(0.258, 0.29, p), w = ss(0.36, 0.392, p);                     // camera: one cell -> K cells -> all cells
+      const t1 = sweep(0.14, 0.24, p), t2 = sweep(0.29, 0.36, p), t3 = sweep(0.402, 0.5, p);
+      const K = B.wide ? 20 : 14, pH = B.h * Math.pow(1 / K, u) * Math.pow(K / N, w), half = B.h / 2 / pH, cc = clamp(R1 + 0.5, half, N - half);
+      const yTop = (j) => B.y + B.h / 2 + (j - cc) * pH;
+      // where a cell's zero line and row sit inside its slot, and its height per %: one cell -> a stack -> rows only
+      const F0 = { z: (Y1(0) - B.y) / B.h, g: (tBot - tTop) / (TOP1 - LO) / B.h, s3: (sTop - B.y) / B.h, s4: (sBot - B.y) / B.h };
+      const F1 = { z: 0.6, g: 0.55 / 30, s3: 0.65, s4: 0.93 }, F2 = { z: 0.6, g: 0.55 / 30, s3: 0.3, s4: 0.93 };
+      const fr = (k) => lerp(lerp(F0[k], F1[k], u), F2[k], w), fz = fr('z'), fg = fr('g'), f3 = fr('s3'), f4 = fr('s4');
+      let sumF = 0, nPk = 0;
+      if (show > 0.01 && img.g2) {
+        ctx.save(); ctx.beginPath(); ctx.rect(B.x - d, B.y - 2 * d, PW + 2 * d, B.h + 4 * d); ctx.clip();
+        if (p < 0.392) {
+          const j0 = Math.max(0, Math.floor(cc - half - 4)), j1 = Math.min(N - 1, Math.ceil(cc + half + 4)), ta = 1 - ss(0, 0.6, w);
+          if (u > 0.01 && ta > 0.01) {                                  // the other cells' slots wait as faint zero lines
+            ctx.globalAlpha = show * u * ta; ctx.strokeStyle = 'rgba(238,241,245,.13)'; ctx.lineWidth = d; ctx.beginPath();
+            for (let j = j0; j <= j1; j++) { if (j === R1) continue; const z0 = yTop(j) + fz * pH; ctx.moveTo(X(T0), z0); ctx.lineTo(X(T0 + 6), z0); }
+            ctx.stroke();
+          }
+          if (ta > 0.01) for (let j = j0; j <= j1; j++) {
+            const own = j === R1, upTo = own ? t1 : t2; if (upTo <= T0) continue;
+            const z0 = yTop(j) + fz * pH, g = fg * pH;
+            trace(ctx, d, X, (v) => z0 - v * g, own ? g1.mean : ROWS[j], T0, DT, C.s1, own ? lerp(2.6, 1.8, u) : 1.15, upTo, show * ta * (own ? 1 : 0.9));
+          }
+          ctx.imageSmoothingEnabled = false; ctx.globalAlpha = show;
+          for (let j = j0; j <= j1; j++) {
+            const own = j === R1, upTo = own ? t1 : t2, fx = (upTo - T0) / 6; if (fx * 181 < 0.5) continue;
+            ctx.drawImage(img.g2, 0, j, 181 * fx, 1, X(T0), yTop(j) + f3 * pH, PW * fx, Math.max(0.7 * d, (f4 - f3) * pH));
+          }
+        } else {
+          // the rows close up: each one when the playhead passes its peak (rows are in peak order, so the closed rows are a block)
+          const S = B.h / N, Rh = hmH / N; let m = 0;
+          for (let j = 0; j < N; j++) { const f = ss(TPK[j], TPK[j] + 0.5, t3); sumF += f; if (TPK[j] <= t3) nPk++; if (f >= 1 && m === j) m = j + 1; }
+          ctx.imageSmoothingEnabled = false; ctx.globalAlpha = show;
+          if (m > 0) ctx.drawImage(img.g2, 0, 0, 181, m, X(T0), B.y, PW, m * Rh);
+          for (let j = m; j < N; j++) {
+            const f = ss(TPK[j], TPK[j] + 0.5, t3), y = lerp(B.y + (j + 0.3) * S, B.y + j * Rh, f), h = lerp(0.63 * S, Rh, f);
+            ctx.drawImage(img.g2, 0, j, 181, 1, X(T0), y, PW, Math.max(0.7 * d, h));
+          }
+        }
+        ctx.restore();
+        evl(ctx, d, X, B.y, axY, show * 0.95, t1);                      // events appear as the first playhead passes them
+        // the playheads
+        for (const t of [t1, t2, t3]) if (t > T0 && t < T0 + 6) { ctx.save(); ctx.globalAlpha = show; ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.2 * d; ctx.beginPath(); ctx.moveTo(X(t), B.y - 2 * d); ctx.lineTo(X(t), axY + 2 * d); ctx.stroke(); ctx.restore(); }
+        // the one cell: its leading dot takes the colour of its height and drops it into the row
+        if (t1 > T0 && t1 < T0 + 6) {
+          const k = Math.min(g1.mean.length - 1, Math.round((t1 - T0) / DT)), v = g1.mean[k] ?? 0, x = X(t1), y = Y1(v);
+          ctx.save(); ctx.globalAlpha = show; ctx.setLineDash([2.5 * d, 2.5 * d]); ctx.strokeStyle = vcol(v); ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.moveTo(x, y + 6 * d); ctx.lineTo(x, sTop - 1 * d); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 5.2 * d, 0, 7); ctx.fill(); ctx.fillStyle = vcol(v); ctx.beginPath(); ctx.arc(x, y, 3.6 * d, 0, 7); ctx.fill(); ctx.restore();
+        }
+        // the one cell's axes (labelled, minimal) and the event names: they go as the camera pulls back
+        const a1 = show * (1 - ss(0, 0.45, u));
+        if (a1 > 0.01) {
+          ctx.save(); ctx.globalAlpha = a1; zero(ctx, d, X, Y1, T0, T0 + 6);
+          font(ctx, d, 10); ctx.fillStyle = C.ink3; ctx.textAlign = 'right';
+          for (const v of [0, 40, 80]) ctx.fillText(String(v), B.x - 13 * d, Y1(v) + 3.5 * d);
+          font(ctx, d, 10, 700); ctx.fillStyle = C.ink2; ctx.translate(B.x - 34 * d, Y1(25)); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText('ΔF/F (%)', 0, 0); ctx.restore();
+          font(ctx, d, 10.5, 600); ctx.textAlign = 'left'; const lx = B.x + PW - 104 * d;
+          evs.forEach(([k, x], i) => { const q = a1 * ss(x - 0.02, x + 0.12, t1); if (q <= 0.01) return; const yy = tTop - 4 * d + i * 14 * d;
+            ctx.globalAlpha = q; ctx.strokeStyle = C[k]; ctx.lineWidth = (k === 'lift' ? 2.4 : 1.8) * d; ctx.beginPath(); ctx.moveTo(lx, yy - 3.5 * d); ctx.lineTo(lx + 12 * d, yy - 3.5 * d); ctx.stroke();
+            ctx.fillStyle = C.ink2; ctx.fillText(evName[k], lx + 17 * d, yy); });
+          ctx.globalAlpha = 1;
+        }
+        // the colour key: on the one cell's axis first (height = colour), then beside the map, as on the poster
+        // (a cross-fade: sliding it across would drag it through the data)
+        cbar(ctx, B.x - 10 * d, Y1(HI), Y1(LO), 5 * d, show * (1 - ss(0, 0.45, u)));
+        cbar(ctx, B.x + PW + 9 * d, B.y, B.y + hmH, 6 * d, show * ss(0.45, 1, u)); cticks(ctx, d, B.x + PW + 18 * d, B.y, B.y + hmH, LO, HI, show * ss(0.55, 1, u));
+        // what we are looking at
+        font(ctx, d, 11, 700); ctx.textAlign = 'left'; ctx.fillStyle = C.s1; ctx.globalAlpha = show;
+        ctx.fillText(u < 0.5 ? `one cell · average of its ${g1.n} trials` : `${N} cells · by peak time`, B.x, B.y - 8 * d); ctx.globalAlpha = 1;
+        // the count of cells past their peak rides on the growing map
+        const qa = show * ss(0.402, 0.41, p) * (1 - ss(0.498, 0.512, p));
+        if (p >= 0.392 && nPk >= 2 && qa > 0.01) { font(ctx, d, 12, 700); const tw = ctx.measureText(`${nPk} of ${N} have peaked`).width + 16 * d; pill(ctx, d, `${nPk} of ${N} have peaked`, clamp(X(t3), B.x + tw / 2, B.x + PW - tw / 2), B.y + sumF * (hmH / N) + 18 * d, qa); }
+      }
+
+      // ---- IT vs PT maps (p 0.555 .. ), on the shared IT/PT scale
+      if (p >= 0.555) {
+        const half2 = (PW - 12 * d) / 2, Xl = (t) => B.x + (t - T0) / 6 * half2, Xr = (t) => B.x + half2 + 12 * d + (t - T0) / 6 * half2, fadeM = 1 - ss(0.82, 0.88, p) * 0.85;
+        heat(ctx, img.s1oro_IT, B.x, B.y, half2, hmH, ss(0.57, 0.64, p) * it.n, fadeM);
+        heat(ctx, img.s1oro_PT, B.x + half2 + 12 * d, B.y, half2, hmH, ss(0.58, 0.68, p) * pt.n, fadeM);
+        const qL = ss(0.565, 0.585, p) * (1 - ss(0.82, 0.86, p));
+        if (qL > 0.01) {
+          ctx.save(); ctx.globalAlpha = qL; font(ctx, d, 11, 700); ctx.textAlign = 'left'; ctx.fillStyle = C.it; ctx.fillText(`IT · ${it.n}`, B.x, B.y - 8 * d); ctx.fillStyle = C.pt; ctx.fillText(`PT · ${pt.n}`, B.x + half2 + 12 * d, B.y - 8 * d); ctx.restore();
+          evl(ctx, d, Xl, B.y, B.y + hmH, qL * 0.9); evl(ctx, d, Xr, B.y, B.y + hmH, qL * 0.9);
+          cbar(ctx, B.x + PW + 9 * d, B.y, B.y + hmH, 6 * d, qL); cticks(ctx, d, B.x + PW + 18 * d, B.y, B.y + hmH, PL[0], PL[1], qL);
+        }
+      }
+
+      // ---- the average under the map (G3), then IT and PT means
+      const qM = ss(0.5, 0.545, p), axA = ss(0.115, 0.14, p) * (1 - ss(0.80, 0.82, p));
+      if (axA > 0.01) { ctx.save(); ctx.globalAlpha = axA; timeAxis(ctx, d, X, axY, -2, 4, 'time from hand lift (s)', 2); ctx.restore(); }
+      if (qM > 0.001 && p < 0.82) {
+        const yr = [-12, 18], Y = (v) => trTop + (1 - (v - yr[0]) / (yr[1] - yr[0])) * trH, up = lerp(T0, T0 + 6, qM), toIT = ss(0.565, 0.6, p);
+        ctx.save(); ctx.globalAlpha = ss(0.5, 0.508, p);
+        shadeWindow(ctx, d, X, trTop, trTop + trH, ss(0.56, 0.62, p)); zero(ctx, d, X, Y, -2, 4);
+        if (toIT < 1) { band(ctx, X, Y, it.mean, it.sem, T0, DT, C.s1, 0.22 * (1 - toIT), up); trace(ctx, d, X, Y, it.mean, T0, DT, C.s1, 2.8, up, 1 - toIT); }
+        if (toIT > 0) { band(ctx, X, Y, it.mean, it.sem, T0, DT, C.it, 0.22 * toIT, up); trace(ctx, d, X, Y, it.mean, T0, DT, C.it, 2.8, up, toIT); }
+        if (p > 0.56) { const upP = lerp(T0, T0 + 6, ss(0.68, 0.76, p)); band(ctx, X, Y, pt.mean, pt.sem, T0, DT, C.pt, 0.22, upP); trace(ctx, d, X, Y, pt.mean, T0, DT, C.pt, 2.8, upP); }
+        if (p > 0.555) evl(ctx, d, X, trTop, trTop + trH, 0.6 * ss(0.56, 0.6, p));
+        yTicks(ctx, d, Y, B.x, [-10, 0, 10]);
+        ctx.restore();
+      }
+
+      // ---- stage 4: every neuron as a dot
       const q4 = ss(0.80, 0.9, p);
       if (q4 > 0.001) {
         const yr = [-30, 40], Y = (v) => B.y + (1 - (v - yr[0]) / (yr[1] - yr[0])) * B.h * 0.9, cx = { it: B.x + B.w * 0.3, pt: B.x + B.w * 0.72 }, sp = 2.1 * d;
