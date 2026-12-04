@@ -31,7 +31,7 @@ try {
 }
 const flat = $('#flat'), flatCtx = flat.getContext('2d');
 
-const caps = $$('#dive .dcap'), dots = $$('#dive .rail li'), intro = $('#dive .intro'), scaleEl = $('#dive .scale'), scaleBar = $('#dive .scale i'), scaleLab = $('#dive .scale b');
+const cue = $('#dive .cue'), caps = $$('#dive .dcap'), dots = $$('#dive .rail li'), intro = $('#dive .intro'), scaleEl = $('#dive .scale'), scaleBar = $('#dive .scale i'), scaleLab = $('#dive .scale b');
 function niceScale(mmPerPx) {
   const opts = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 50];
   let best = opts[0]; for (const o of opts) if (o / mmPerPx <= 150) best = o;
@@ -40,6 +40,7 @@ function niceScale(mmPerPx) {
 function hud(p, info) {
   intro.style.opacity = 1 - ss(0.025, 0.075, p);
   intro.style.transform = `translateY(${-30 * ss(0.02, 0.08, p)}px)`;
+  cue.style.opacity = 1 - ss(0.015, 0.05, p);
   for (const c of caps) { const a = +c.dataset.a, b = +c.dataset.b; c.classList.toggle('on', p >= a && p < b); }
   const stage = [0.17, 0.30, 0.5, 0.66, 0.82].filter((x) => p >= x).length;
   dots.forEach((d, i) => d.classList.toggle('on', i <= stage));
