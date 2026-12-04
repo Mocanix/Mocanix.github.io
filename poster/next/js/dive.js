@@ -196,14 +196,20 @@ export async function createDive({ canvas, fieldCanvas, win, windowImg, cellCoun
     g.setIndex([0, 2, 1, 0, 3, 2]); g.computeVertexNormals(); return g;
   };
   const fieldDeep = new THREE.Mesh(quad(win.field, FIELD_Y), new THREE.MeshBasicMaterial({ map: fieldTex, toneMapped: false, transparent: true, fog: false }));
-  const fieldTop = new THREE.Mesh(quad(win.field, 0.004), new THREE.MeshBasicMaterial({ map: fieldTex, toneMapped: false, transparent: true, opacity: 0, depthWrite: false, fog: false }));
-  scene.add(fieldDeep, fieldTop);
+  scene.add(fieldDeep);
+  // every field recorded on this window, on the brain's surface, each at its own Tessera placement (soft-edged, cells lit)
+  const surfFields = [];
+  function addField(corners, cv, order = 0) {
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.anisotropy = 4;
+    const m = new THREE.Mesh(quad(corners, 0.006 + order * 0.0004), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false }));
+    m.renderOrder = 5 + order; scene.add(m); surfFields.push({ m, tex }); return surfFields.length - 1;
+  }
   const fc = win.field.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]);
 
   // --- the brain surface: this mouse's window photo, at its measured size
   const wtex = new THREE.Texture(windowImg); wtex.colorSpace = THREE.SRGBColorSpace; wtex.anisotropy = 8; wtex.needsUpdate = true;
   const P = win.pic, surf = new THREE.Mesh(new THREE.PlaneGeometry(P.right - P.left, P.bottom - P.top),
-    new THREE.MeshBasicMaterial({ map: wtex, transparent: true, toneMapped: false, opacity: 0, depthWrite: false, color: 0xd9dde3, fog: false }));
+    new THREE.MeshBasicMaterial({ map: wtex, transparent: true, toneMapped: false, opacity: 0, depthWrite: false, color: 0xffffff, fog: false }));
   surf.rotation.x = -Math.PI / 2; surf.position.set((P.left + P.right) / 2, 0, (P.top + P.bottom) / 2); scene.add(surf);
 
   // areas Mo drew from intrinsic imaging, and the field's square
@@ -214,8 +220,6 @@ export async function createDive({ canvas, fieldCanvas, win, windowImg, cellCoun
     const m = new THREE.Mesh(ribbon(win.polys[k], 0.035, 0.012), new THREE.MeshBasicMaterial({ color: areaCol[k], transparent: true, opacity: 0, toneMapped: false, depthWrite: false, fog: false }));
     outlines[k] = m; scene.add(m);
   }
-  const sq = new THREE.Mesh(ribbon(win.field, 0.022, 0.014), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, fog: false }));
-  scene.add(sq);
 
   // --- glass window (measured ellipse), rim highlight
   const A = win.ellipse.major / 2, B = win.ellipse.minor / 2, th = -win.ellipse.theta * Math.PI / 180;
@@ -320,8 +324,8 @@ export async function createDive({ canvas, fieldCanvas, win, windowImg, cellCoun
   // ------------------------------------------------------------------------------------------------ camera path
   // keyframes: target, distance (mm), elevation and azimuth (deg; azimuth 0 = from the snout side, + to the mouse's right)
   const KF = [
-    { p: 0.00, t: [fc[0], FIELD_Y, fc[1]], d: 0.95, el: 90, az: 0 },
-    { p: 0.13, t: [fc[0], FIELD_Y, fc[1]], d: 1.42, el: 90, az: 0 },
+    { p: 0.00, t: [fc[0], FIELD_Y, fc[1]], d: 0.70, el: 90, az: 0 },
+    { p: 0.13, t: [fc[0], FIELD_Y, fc[1]], d: 1.30, el: 90, az: 0 },
     { p: 0.24, t: [fc[0], 0, fc[1]], d: 1.35, el: 90, az: 0 },
     { p: 0.46, t: [0, 0, 0], d: 6.4, el: 90, az: 0 },
     { p: 0.60, t: [-0.6, -0.2, 0.6], d: 13, el: 82, az: 10 },
@@ -362,13 +366,12 @@ export async function createDive({ canvas, fieldCanvas, win, windowImg, cellCoun
     // under the surface: dark tissue haze; above it: the room
     scene.fog = below ? new THREE.FogExp2(0x030806, 0.5) : new THREE.Fog(0x07090d, d * 1.05, d * 3.0);
     const up = ss(-0.12, 0.25, cy);                          // crossing the surface
-    surf.material.opacity = up; fieldTop.material.opacity = up * (1 - ss(0.34, 0.52, p) * 0.55);
+    surf.material.opacity = up; for (const f of surfFields) f.m.material.opacity = up;
     fieldDeep.visible = !(up > 0.999);
     glass.visible = rimW.visible = cy > 0.05;
     rimG.material.opacity = ss(0.3, 0.46, p) * 0.9;
     const o = ss(0.30, 0.42, p) * (1 - ss(0.66, 0.74, p) * 0.7);
     for (const k in outlines) outlines[k].material.opacity = o * (k === 'fl' ? 0.6 : 1);
-    sq.material.opacity = ss(0.22, 0.32, p) * (1 - ss(0.7, 0.78, p) * 0.6);
     rig.visible = cy > 0.02;
     fieldTex.needsUpdate = true;
     renderer.render(scene, camera);
@@ -376,5 +379,5 @@ export async function createDive({ canvas, fieldCanvas, win, windowImg, cellCoun
     const mmPerPx = 2 * d * Math.tan(camera.fov * Math.PI / 360) / H;
     return { mmPerPx: el > 80 ? mmPerPx : 0, cy, p };
   }
-  return { render, resize, renderer };
+  return { render, resize, renderer, addField, touch: (i) => { surfFields[i].tex.needsUpdate = true; } };
 }

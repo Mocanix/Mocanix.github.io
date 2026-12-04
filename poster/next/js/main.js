@@ -2,7 +2,7 @@
 // so Safari's toolbar never jumps). At the end of a deck a question with an arrow appears, somewhere different each time;
 // tapping it opens the next deck through an iris that grows from the arrow. Each deck finished drops a glyph of its finding
 // into the tray at the top (the recap); at the take-home the FLMo IT and S1Oro PT glyphs fly into the circuit.
-import { FieldPainter, CamSheets, loadImage } from './field.js';
+import { FieldPainter, CamSheets, loadImage } from './field.js?v=7';
 import { Trial, pOfHold, tAt } from './trial.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -11,11 +11,12 @@ const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t
 const M = 'media/';
 
 const getJSON = (u) => fetch(M + u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
-const [trial, win, camsMeta] = await Promise.all([getJSON('trial.json'), getJSON('window.json'), getJSON('cams.json')]);
-const [fieldImg, windowImg] = await Promise.all([loadImage(M + 'field.webp'), loadImage(M + 'window.webp')]);
+const [trial, win, camsMeta, FLD] = await Promise.all([getJSON('trial.json'), getJSON('window.json'), getJSON('cams.json'), getJSON('fields.json')]);
+const [fieldImg, windowImg, mainImg, mainData] = await Promise.all([loadImage(M + 'field.webp'), loadImage(M + 'window_tissue.webp'), loadImage(M + FLD.main.img), getJSON(FLD.main.data)]);
+win.field = FLD.main.corners;                                  // the opening field (fields.py): its own Tessera placement
 document.body.classList.add('ready');
 
-const painter = new FieldPainter(fieldImg, trial);
+const painter = new FieldPainter(mainImg, mainData);           // the opening field, its own neurons and trial
 const fieldCanvas = document.createElement('canvas'); fieldCanvas.width = fieldCanvas.height = 512;
 const fctx = fieldCanvas.getContext('2d');
 const cams = new CamSheets(camsMeta, M);
@@ -24,8 +25,24 @@ cams.load(() => trialView.draw(trialView.t, true));
 
 // ------------------------------------------------------------------------------------------------- the zoom-out
 let dive = null;
-try { const mod = await import('./dive.js?v=5'); dive = await mod.createDive({ canvas: $('#gl'), fieldCanvas, win, windowImg }); }
+try { const mod = await import('./dive.js?v=7'); dive = await mod.createDive({ canvas: $('#gl'), fieldCanvas, win, windowImg }); }
 catch (e) { console.warn('3D view unavailable, showing the flat view', e); document.body.classList.add('no3d'); }
+// every field on this window glows on the brain's surface (main first, the others as they load)
+const surf = [];
+if (dive) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 512;
+  surf.push({ painter, cv, ctx: cv.getContext('2d'), size: 512, idx: dive.addField(FLD.main.corners, cv, 8) });
+  (async () => {
+    for (const [k, e] of FLD.extras.entries()) {
+      try {
+        const [im, dd] = await Promise.all([loadImage(M + e.img), getJSON(e.data)]);
+        const c2 = document.createElement('canvas'); c2.width = c2.height = 256;
+        surf.push({ painter: new FieldPainter(im, dd), cv: c2, ctx: c2.getContext('2d'), size: 256, idx: dive.addField(e.corners, c2, k) }); kick();
+      } catch (err) { console.warn('field', e.tag, err); }
+    }
+  })();
+}
+let frameNo = 0;
 const flat = $('#flat'), flatCtx = flat.getContext('2d');
 const cue = $('#dive .cue'), caps = $$('#dive .dcap'), dots = $$('#dive .rail li'), intro = $('#dive .intro'), scaleEl = $('#dive .scale'), scaleBar = $('#dive .scale i'), scaleLab = $('#dive .scale b');
 function niceScale(mmPerPx) { const o = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 50]; let b = o[0]; for (const v of o) if (v / mmPerPx <= 150) b = v; return b; }
@@ -47,7 +64,7 @@ function flatView(p) {
 
 // ------------------------------------------------------------------------------------------------- chapter decks
 const chapters = {};
-try { const C = await import('./charts.js?v=5'); for (const ch of await C.build()) chapters[ch.el.id] = ch; } catch (e) { console.warn('charts', e); }
+try { const C = await import('./charts.js?v=7'); for (const ch of await C.build()) chapters[ch.el.id] = ch; } catch (e) { console.warn('charts', e); }
 
 // ------------------------------------------------------------------------------------------------- decks
 const decks = $$('#decks > .deck'), ids = decks.map((d) => d.id);
@@ -85,8 +102,9 @@ decks[0].classList.add('on');
 function deckUpdate(d, now) {
   const p = prog(d), id = d.id;
   if (id === 'dive') {
-    const tl = ((now / 1000) % 8) - 2.5;
-    fctx.clearRect(0, 0, 512, 512); painter.paint(fctx, tl, { size: 512, others: 0.14 });
+    const tl = ((now / 1000) % 8) - 2.5; frameNo++;
+    if (p < 0.34) { painter.paint(fctx, tl, { size: 512, feather: true }); }
+    if (dive && p > 0.1 && p < 0.9) for (const f of surf) { if (f.size < 512 && frameNo % 2) continue; f.painter.paint(f.ctx, tl, { size: f.size, base: 0, blend: 'source-over', feather: 'round', gain: 1 / 30, floor: 0.5 }); dive.touch(f.idx); }
     if (dive) hud(p, dive.render(p, now)); else { hud(p, null); flatView(p); }
     return true;                                     // the field keeps animating
   }
@@ -244,7 +262,7 @@ if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {
 }
 
 // ------------------------------------------------------------------------------------------------- poster map + copy email
-try { const N = await import('./nav.js?v=5'); N.build(); } catch (e) { console.warn('nav', e); }
+try { const N = await import('./nav.js?v=7'); N.build(); } catch (e) { console.warn('nav', e); }
 const copy = $('#copy');
 if (copy) copy.addEventListener('click', async () => {
   const t = $('#mail').textContent.trim();
