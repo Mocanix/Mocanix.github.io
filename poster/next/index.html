@@ -362,6 +362,10 @@ html.iosbar,html.iosbar body{height:auto;overflow:visible} html.iosbar body::aft
 @keyframes nudge{0%,100%{transform:none;box-shadow:none}50%{transform:translateY(-3px);box-shadow:0 0 0 2px rgba(224,71,63,.75)}}
 @media (min-width:900px){ .dock{gap:10px} .dock button{width:52px;font-size:19px} }
 .qintro[hidden],.qlab[hidden]{display:none!important}
+.qlab.big .t{font-size:clamp(30px,8.4vw,58px);line-height:1.08;letter-spacing:-.02em;padding:8px 14px}   /* B: brief and huge, built up with the trace */
+.quick[data-clip="B"] .inst{padding-top:calc(env(safe-area-inset-top,0px) + 132px)}
+@media (min-width:900px){ .quick[data-clip="B"] .inst{padding-top:calc(env(safe-area-inset-top,0px) + 104px)} }
+.quick[data-clip="B"] .legend span:nth-child(1) i{background:#E0722A!important} .quick[data-clip="B"] .legend span:nth-child(2) i{background:#5d9be0!important}
 .quick .legend span:nth-child(3){display:none}   /* cells outside both areas stay grey; their name is lab detail (NB·43) */
 .qintro{position:fixed;z-index:55;inset:0;display:grid;place-items:center;padding:24px;background:rgba(7,9,13,.72);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);pointer-events:none}
 .qintro .in{max-width:620px;text-align:left}
@@ -543,6 +547,6 @@ html.iosbar,html.iosbar body{height:auto;overflow:visible} html.iosbar body::aft
 </section>
 </main>
 
-<script type="module" src="js/quick.js?v=11"></script>
+<script type="module" src="js/quick.js?v=21"></script>
 </body>
 </html>

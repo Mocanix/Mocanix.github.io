@@ -64,7 +64,7 @@ export class FieldPainter {
   }
 
   // gain: how strongly activity lights a cell (0..1 dF/F per full glow); others: alpha of outside-area cells
-  paint(ctx, t, { size = this.N, others = 0.0, base = 1, gain = 1 / 40, ring = 0, tint = 'cool', feather = false, blend = 'lighter', floor = 0.10 } = {}) {
+  paint(ctx, t, { size = this.N, others = 0.0, base = 1, gain = 1 / 40, ring = 0, tint = 'cool', feather = false, blend = 'lighter', floor = 0.10, hot = true, cols = COL } = {}) {
     const N = this.N, d = this.gid.data, i = this.frameAt(t);
     for (const p of this.last) { d[p * 4 + 3] = 0; }
     this.last = [];
@@ -74,7 +74,7 @@ export class FieldPainter {
       else {
         const v = this.level(c, i); if (v == null) continue;
         a = Math.max(0, Math.min(1, v * gain)); a = Math.pow(a, 0.8);
-        const cc = COL[c.k], h = Math.max(0, a - 0.55) / 0.45;
+        const cc = cols[c.k], h = hot ? Math.max(0, a - 0.55) / 0.45 : 0;   // hot = false: each area keeps its own colour (quick page, B)
         col = [cc[0] + (HOT[0] - cc[0]) * h, cc[1] + (HOT[1] - cc[1]) * h, cc[2] + (HOT[2] - cc[2]) * h];
         a = floor + (1 - floor) * a;
       }

@@ -1,5 +1,5 @@
 {
- "source": "poster_redo_v12_boxes.json",
+ "source": "poster_redo_v15_boxes.json",
  "letters": [
   {
    "k": "A",
@@ -57,31 +57,21 @@
    "k": "G",
    "col": 2,
    "panels": [
-    "G1",
-    "G2",
-    "G3"
+    "G1"
    ]
   },
   {
    "k": "I",
    "col": 2,
    "panels": [
-    "I1",
-    "I3",
-    "I4",
-    "I5",
-    "I6"
+    "I1"
    ]
   },
   {
    "k": "J",
    "col": 3,
    "panels": [
-    "J1",
-    "J3",
-    "J4",
-    "J5",
-    "J6"
+    "J1"
    ]
   },
   {

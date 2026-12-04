@@ -3,8 +3,8 @@
 // only the words a judge can take in while listening to Mo (budget per stop in media/poster.json). A deck ends on its question,
 // full screen; tapping it zooms out onto the real poster, lights the next stop, and zooms into it. The page itself never scrolls
 // (each deck scrolls inside itself), so Safari's toolbar never jumps. A tray at the top collects one glyph per stop seen.
-import { FieldPainter, CamSheets, loadImage } from './field.js?v=8';
-import { Trial, pOfHold, tAt } from './trial.js';
+import { FieldPainter, CamSheets, loadImage } from './field.js?v=9';
+import { Trial, pOfHold, tAt } from './trial.js?v=4';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
