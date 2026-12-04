@@ -10,6 +10,11 @@
 <meta property="og:description" content="Poster companion: one trial from the neurons out to the mouse, and the data behind each panel.">
 <meta property="og:image" content="media/cams_still.webp">
 <meta name="theme-color" content="#07090d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Poster">
+<link rel="manifest" href="manifest.json">
 <link rel="preload" href="media/trial.json" as="fetch" crossorigin>
 <link rel="preload" href="media/field.webp" as="image">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" crossorigin>
@@ -235,20 +240,48 @@ html.endnext #dive .rail{opacity:0;transition:opacity .4s}
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:999px;padding:5px 13px 5px 5px;cursor:pointer;font:600 12.5px/1 var(--sans);max-width:52vw}
 .stopb .sl{width:26px;height:26px;border-radius:50%;background:var(--cd);color:#fff;display:grid;place-items:center;font:800 13px/1 var(--disp)}
 .stopb .st{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* the question at the end of each deck: the whole screen, where it lands changes every time */
-.ask{position:fixed;inset:0;z-index:47;display:flex;padding:calc(env(safe-area-inset-top,0px) + 70px) max(22px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 34px) max(22px,env(safe-area-inset-left,0px));
-  background:radial-gradient(120% 90% at var(--gx,30%) var(--gy,50%),rgba(7,9,13,.72),rgba(5,6,9,.94));backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);cursor:pointer;outline:none}
-.ask .askin{max-width:100%;display:flex;flex-direction:column;gap:clamp(14px,2.4vh,26px)}
-.askk{margin:0;display:flex;align-items:center;gap:12px;font:700 clamp(13px,1.6vw,16px)/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
-.askk .nl{width:clamp(44px,6vw,64px);height:clamp(44px,6vw,64px);border-radius:50%;background:var(--cd);color:#fff;display:grid;place-items:center;font:800 clamp(22px,3vw,32px)/1 var(--disp);letter-spacing:0;box-shadow:0 0 0 6px rgba(224,71,63,.18),0 0 40px rgba(224,71,63,.45)}
-.askq{margin:0;font:800 clamp(42px,min(13.5vw,11.5vh),112px)/0.96 var(--disp);letter-spacing:-.035em;text-wrap:balance;max-width:10.5ch}
+/* the question at the end of each deck: huge, over a frosted blur; the next stop peeks in from the edge you pull from */
+.ask{position:fixed;inset:0;z-index:47;display:flex;padding:calc(env(safe-area-inset-top,0px) + 74px) max(22px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 96px) max(22px,env(safe-area-inset-left,0px));
+  background:rgba(6,8,12,.34);backdrop-filter:blur(28px) saturate(1.8) brightness(.62);-webkit-backdrop-filter:blur(28px) saturate(1.8) brightness(.62);
+  touch-action:none;cursor:grab;outline:none;user-select:none;-webkit-user-select:none}
+.ask:active{cursor:grabbing}
+.ask .askin{max-width:100%;will-change:transform}
+.askq{margin:0;font:800 clamp(46px,min(14vw,12.5vh),124px)/0.95 var(--disp);letter-spacing:-.04em;text-wrap:balance;max-width:9.5ch;text-shadow:0 4px 40px rgba(0,0,0,.35)}
 .askq .w{display:inline-block;will-change:transform,opacity}
-.askgo{width:clamp(64px,9vw,92px);height:clamp(64px,9vw,92px);border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;animation:nudge 1.8s ease-in-out infinite;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 .ask.v-tl{align-items:flex-start;justify-content:flex-start} .ask.v-cl{align-items:center;justify-content:flex-start} .ask.v-bl{align-items:flex-end;justify-content:flex-start}
 .ask.v-tr{align-items:flex-start;justify-content:flex-end;text-align:right} .ask.v-cr{align-items:center;justify-content:flex-end;text-align:right} .ask.v-br{align-items:flex-end;justify-content:flex-end;text-align:right}
 .ask.v-c{align-items:center;justify-content:center;text-align:center}
-.ask.v-tr .askin,.ask.v-cr .askin,.ask.v-br .askin{align-items:flex-end} .ask.v-tr .askk,.ask.v-cr .askk,.ask.v-br .askk{flex-direction:row-reverse}
-.ask.v-c .askin{align-items:center}
+.ask.v-tr .askq,.ask.v-cr .askq,.ask.v-br .askq{margin-left:auto} .ask.v-c .askq{margin:0 auto}
+.peek{position:fixed;z-index:3;display:flex;align-items:center;gap:12px;padding:10px 20px 10px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.26);
+  background:rgba(255,255,255,.13);backdrop-filter:blur(16px) saturate(1.6);-webkit-backdrop-filter:blur(16px) saturate(1.6);color:#fff;font:700 clamp(15px,1.6vw,18px)/1.15 var(--disp);
+  box-shadow:0 10px 40px rgba(0,0,0,.35);cursor:pointer;white-space:nowrap;will-change:transform;touch-action:none}
+.peek .nl{width:clamp(44px,5.2vw,58px);height:clamp(44px,5.2vw,58px);border-radius:50%;background:var(--cd);color:#fff;display:grid;place-items:center;font:800 clamp(22px,2.6vw,28px)/1 var(--disp);box-shadow:0 0 0 5px rgba(224,71,63,.22),0 0 34px rgba(224,71,63,.6)}
+.peek[data-from="bottom"]{left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);--pi:translateX(-50%)}
+.peek[data-from="right"]{right:max(14px,env(safe-area-inset-right,0px));top:50%;--pi:translateY(-50%);flex-direction:row-reverse;padding:10px 10px 10px 20px}
+.peek[data-from="top"]{left:50%;top:calc(env(safe-area-inset-top,0px) + 62px);--pi:translateX(-50%)}
+.peek[data-from="left"]{left:max(14px,env(safe-area-inset-left,0px));top:50%;--pi:translateY(-50%)}
+.peek{transform:var(--pi)}
+/* breathing: the question leans the way you will swipe, the next stop leans in from its edge */
+@keyframes lean-up{0%,55%,100%{transform:none}25%{transform:translateY(-14px)}} @keyframes lean-left{0%,55%,100%{transform:none}25%{transform:translateX(-16px)}}
+@keyframes lean-down{0%,55%,100%{transform:none}25%{transform:translateY(14px)}} @keyframes lean-right{0%,55%,100%{transform:none}25%{transform:translateX(16px)}}
+.ask[data-dir="up"] .askin{animation:lean-up 2.6s cubic-bezier(.45,0,.2,1) 1.2s infinite} .ask[data-dir="left"] .askin{animation:lean-left 2.6s cubic-bezier(.45,0,.2,1) 1.2s infinite}
+.ask[data-dir="down"] .askin{animation:lean-down 2.6s cubic-bezier(.45,0,.2,1) 1.2s infinite} .ask[data-dir="right"] .askin{animation:lean-right 2.6s cubic-bezier(.45,0,.2,1) 1.2s infinite}
+@keyframes in-bottom{0%,55%,100%{transform:var(--pi)}25%{transform:var(--pi) translateY(-12px)}} @keyframes in-right{0%,55%,100%{transform:var(--pi)}25%{transform:var(--pi) translateX(-12px)}}
+@keyframes in-top{0%,55%,100%{transform:var(--pi)}25%{transform:var(--pi) translateY(12px)}} @keyframes in-left{0%,55%,100%{transform:var(--pi)}25%{transform:var(--pi) translateX(12px)}}
+.peek[data-from="bottom"]{animation:in-bottom 2.6s cubic-bezier(.45,0,.2,1) 1.2s infinite} .peek[data-from="right"]{animation:in-right 2.6s cubic-bezier(.45,0,.2,1) 1.2s infinite}
+.peek[data-from="top"]{animation:in-top 2.6s cubic-bezier(.45,0,.2,1) 1.2s infinite} .peek[data-from="left"]{animation:in-left 2.6s cubic-bezier(.45,0,.2,1) 1.2s infinite}
+.dragging .askin,.dragging .peek{animation:none!important}
+/* iPhone: one swipe up on the title hides Safari's bars (iPhone Safari has no full-screen for pages) */
+.starter{position:fixed;inset:0;z-index:58;background:radial-gradient(120% 90% at 50% 30%,#121820,#05070a 70%);display:flex;flex-direction:column;justify-content:center}
+.starter h1{font:800 clamp(32px,8.6vw,60px)/1.02 var(--disp);letter-spacing:-.025em;margin:12px 0 14px;text-wrap:balance}
+.starter .eyebrow{font:600 11px/1.4 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--ink2);margin:0}
+.starter .by{color:var(--ink2);margin:0}
+.starter .lift{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 34px);display:flex;flex-direction:column;align-items:center;gap:10px;font:700 13px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--ink)}
+.starter .lift i{width:46px;height:46px;border-radius:50%;border:2px solid var(--ink);position:relative;animation:lift 1.8s ease-in-out infinite}
+.starter .lift i::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;border-left:2.5px solid var(--ink);border-top:2.5px solid var(--ink);transform:translate(-50%,-25%) rotate(45deg)}
+@keyframes lift{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+html.iosbar,html.iosbar body{height:auto;overflow:visible} html.iosbar body::after{content:"";display:block;height:160vh}
+.tlab i.cur{background:#fff;color:var(--cd)} .tlab i.nx{transform:scale(1.3);transition:transform .4s}
 /* the poster tour between decks: zoom out to the real poster, find the next stop, zoom in */
 .tour{position:fixed;inset:0;z-index:52;background:#050608;overflow:hidden}
 .tpv{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
@@ -257,8 +290,16 @@ html.endnext #dive .rail{opacity:0;transition:opacity .4s}
 .tlab i{position:absolute;width:var(--ls);height:var(--ls);margin:calc(var(--ls) * -.35) 0 0 calc(var(--ls) * -.35);border-radius:50%;background:var(--cd);color:#fff;display:grid;place-items:center;
   font:800 calc(var(--ls) * .58)/1 var(--disp);font-style:normal;box-shadow:0 0 0 calc(var(--ls) * .12) rgba(255,255,255,.9)}
 .tlab b{position:absolute;border:calc(var(--ls) * .1) solid var(--cd);border-radius:calc(var(--ls) * .3);opacity:0;box-shadow:0 0 calc(var(--ls) * 1.2) rgba(224,71,63,.7)}
-.tcap{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);margin:0;text-align:center;font:800 clamp(22px,4.4vw,40px)/1.1 var(--disp);letter-spacing:-.02em;color:var(--ink);text-shadow:0 2px 20px #000;opacity:0}
-.tcap b{display:inline-grid;place-items:center;width:1.4em;height:1.4em;border-radius:50%;background:var(--cd);color:#fff;margin-right:.35em;font-size:.9em}
+.tcap{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 58px);margin:0;text-align:center;display:flex;flex-direction:column;gap:4px;opacity:0;pointer-events:none}
+.tcap .tk{font:700 12px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--ink2)}
+.tcap .tt{font:800 clamp(24px,4.6vw,44px)/1.05 var(--disp);letter-spacing:-.02em;color:var(--ink);text-shadow:0 2px 24px #000}
+.tpath{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.tpath path{fill:none;stroke:var(--cd);stroke-linecap:round;filter:drop-shadow(0 0 8px rgba(224,71,63,.8))}
+.tlab b.cur{opacity:1!important;border-color:rgba(255,255,255,.85);box-shadow:none}
+.tcap{align-items:center} .tcap .tk,.tcap .tt{background:rgba(7,9,13,.82);border-radius:999px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.tcap .tk{padding:6px 12px} .tcap .tt{padding:4px 20px 6px}
+.tour .tpeek{background:rgba(10,12,16,.84);border-color:rgba(255,255,255,.22)}
+.tour .tpeek{opacity:0;pointer-events:none} .tour.holding .tpeek{opacity:1;pointer-events:auto} .tour.holding{touch-action:none;cursor:grab}
 .cards.big .card h3{font-size:clamp(22px,2.6vw,30px)} .cards.big .card p{font-size:clamp(16px,1.6vw,19px);color:var(--ink)}
 /* the poster map: the real poster with the stops */
 .mapimg{position:relative;border-radius:10px;overflow:hidden;background:#f4f1ea}
@@ -302,11 +343,16 @@ html.endnext #dive .rail{opacity:0;transition:opacity .4s}
   </div>
 </div>
 <button class="prevbtn" id="prevbtn" type="button" hidden><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span></button>
-<div class="ask" id="ask" hidden role="button" tabindex="0" aria-label="Go to the next stop on the poster">
-  <div class="askin"><p class="askk"><span class="nl"></span><span class="nt"></span></p><h2 class="askq"></h2>
-  <span class="askgo" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M6 15h17M16 8l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+<div class="ask" id="ask" hidden tabindex="0" aria-label="Swipe to go to the next stop on the poster">
+  <div class="askin"><h2 class="askq"></h2></div>
+  <button class="peek" type="button" tabindex="-1"><b class="nl"></b><span class="nt"></span></button>
 </div>
-<div class="tour" id="tour" hidden aria-hidden="true"><div class="tpv"><img alt="" decoding="async"><div class="tlab"></div></div><p class="tcap"><b></b><span></span></p></div>
+<div class="tour" id="tour" hidden aria-hidden="true"><div class="tpv"><img alt="" decoding="async"><svg class="tpath" aria-hidden="true"><path/></svg><div class="tlab"></div></div>
+  <p class="tcap"><span class="tk">Now on the poster</span><span class="tt"></span></p>
+  <button class="peek tpeek" type="button" tabindex="-1"><b class="nl"></b><span class="nt"></span></button></div>
+<div class="starter" id="starter" hidden><div class="wrap"><p class="eyebrow">Poster · 32nd Annual Neuroscience Poster Session</p>
+  <h1>Cortical <span class="cd">corollary discharge</span> circuits for coordinated dexterous movement</h1>
+  <p class="by"><b>Mohanad El&#8209;Sobky</b> &amp; Hemanth Mohan</p></div><div class="lift"><i></i><span>Swipe up</span></div></div>
 <div class="fly" id="fly" aria-hidden="true"></div>
 
 <main id="decks">
@@ -444,6 +490,6 @@ html.endnext #dive .rail{opacity:0;transition:opacity .4s}
 </section>
 </main>
 
-<script type="module" src="js/main.js?v=9"></script>
+<script type="module" src="js/main.js?v=11"></script>
 </body>
 </html>

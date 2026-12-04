@@ -135,31 +135,87 @@ for (const d of decks) sc(d).addEventListener('scroll', kick, { passive: true })
 addEventListener('resize', () => { dive && dive.resize(); trialView.layout(); kick(); });
 document.addEventListener('visibilitychange', kick);
 
+// ------------------------------------------------------------------------------------------------- swiping, the way the poster moves
+// The finger moves the way the poster will move to reach the next stop: next stop below on the poster = swipe up, to the right =
+// swipe left, above = swipe down. You drag the question itself, or the next stop's letter, which peeks in from that edge (Mo 21:31).
+const VEC = { up: [0, -1], left: [-1, 0], down: [0, 1], right: [1, 0] };
+const FROM = { up: 'bottom', left: 'right', down: 'top', right: 'left' };
+const PI = { bottom: 'translateX(-50%)', top: 'translateX(-50%)', right: 'translateY(-50%)', left: 'translateY(-50%)' };
+const centre = (r) => [r[0] + r[2] / 2, r[1] + r[3] / 2];
+function dirBetween(sa, sb) {
+  if (!sa || !sb) return 'up';
+  const [ax, ay] = centre(sa.rect), [bx, by] = centre(sb.rect), vx = bx - ax, vy = by - ay;
+  return Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 'left' : 'right') : (vy > 0 ? 'up' : 'down');
+}
+function swipeable(el, o) {
+  let st = null, acc = 0;
+  const span = () => (VEC[o.dir()][0] ? innerWidth : innerHeight) * 0.24;
+  const proj = (dx, dy) => { const v = VEC[o.dir()]; return dx * v[0] + dy * v[1]; };
+  el.addEventListener('pointerdown', (e) => { if (!o.on() || e.button > 0) return; st = { x: e.clientX, y: e.clientY, t: performance.now(), d: 0, moved: false }; try { el.setPointerCapture(e.pointerId); } catch (_) { /* old browsers */ } el.classList.add('dragging'); });
+  el.addEventListener('pointermove', (e) => { if (!st) return; const d = proj(e.clientX - st.x, e.clientY - st.y); st.d = d; if (Math.hypot(e.clientX - st.x, e.clientY - st.y) > 8) st.moved = true; o.move(d, d / span()); });
+  const up = (e) => {
+    if (!st) return; const { d, t, moved } = st; st = null; el.classList.remove('dragging');
+    const vel = d / Math.max(1, performance.now() - t);
+    if (d > span() || (vel > 0.45 && d > 28)) o.commit();
+    else if (d < -80 || (vel < -0.5 && d < -36)) { o.move(0, 0, true); o.back(); }
+    else { o.move(0, 0, true); if (!moved && e.target && e.target.closest && e.target.closest(o.tapSel || '.peek')) o.commit(); }
+  };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('wheel', (e) => {
+    if (!o.on()) return; e.preventDefault();
+    const dir = o.dir(), sideways = VEC[dir][0] !== 0, trackpadX = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+    // a wheel's deltaY > 0 is a finger moving up; trackpads give sideways deltas for sideways stops; a plain mouse wheel: down = on
+    const f = sideways ? (trackpadX ? (dir === 'left' ? e.deltaX : -e.deltaX) : e.deltaY) : (dir === 'up' ? e.deltaY : -e.deltaY);
+    acc += f; o.move(Math.max(-90, Math.min(span(), acc * 0.6)), acc / (span() * 1.5));
+    clearTimeout(el._wt); el._wt = setTimeout(() => { acc = 0; o.move(0, 0, true); }, 260);
+    if (acc > span() * 1.5) { acc = 0; clearTimeout(el._wt); o.commit(); } else if (acc < -span() * 1.5) { acc = 0; clearTimeout(el._wt); o.move(0, 0, true); o.back(); }
+  }, { passive: false });
+}
+
 // ------------------------------------------------------------------------------------------------- the question, full screen
-const ask = $('#ask'), askQ = $('#ask .askq'), askNL = $('#ask .nl'), askNT = $('#ask .nt');
+const ask = $('#ask'), askIn = $('#ask .askin'), askQ = $('#ask .askq'), askPeek = $('#ask .peek');
+let askDir = 'up';
 function showAsk(d) {
   if (askFor === d.id) return; askFor = d.id;
-  const m = META[d.id], nx = STOP[ids[cur + 1]] || { stop: '', title: '' };
+  const m = META[d.id], sa = STOP[d.id], sb = STOP[ids[cur + 1]] || { stop: '', title: '' };
+  askDir = dirBetween(sa, sb);
   askQ.innerHTML = m.q.split(' ').map((w) => /^\*.+\*$/.test(w) ? `<span class="w cd">${w.slice(1, -1)}</span>` : `<span class="w">${w}</span>`).join(' ');
-  askNL.textContent = nx.stop; askNT.textContent = 'Next on the poster · ' + nx.title;
-  ask.className = 'ask ' + m.v; ask.hidden = false;
-  const gx = m.v[3] === 'l' ? '28%' : m.v[3] === 'r' ? '72%' : '50%', gy = m.v[2] === 't' ? '28%' : m.v[2] === 'b' ? '72%' : '50%';
-  ask.style.setProperty('--gx', gx); ask.style.setProperty('--gy', gy);
-  ask.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, fill: 'both' });
-  [...askQ.querySelectorAll('.w')].forEach((w, k) => w.animate([{ opacity: 0, transform: 'translateY(.55em)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: 160 + k * 75, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'both' }));
-  askNL.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.18)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 640, delay: 80, fill: 'both' });
-  $('#ask .askgo').animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, delay: 260 + m.q.split(' ').length * 75, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'both' });
+  askPeek.querySelector('.nl').textContent = sb.stop; askPeek.querySelector('.nt').textContent = sb.title;
+  askPeek.dataset.from = FROM[askDir]; askIn.style.transform = ''; askPeek.style.transform = '';
+  ask.className = 'ask ' + m.v; ask.dataset.dir = askDir; ask.hidden = false;
+  ask.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 460, fill: 'both' });
+  [...askQ.querySelectorAll('.w')].forEach((w, k) => w.animate([{ opacity: 0, transform: 'translateY(.5em) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 180 + k * 70, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'both' }));
+  const v = VEC[askDir], pi = PI[askPeek.dataset.from];
+  askPeek.animate([{ transform: `${pi} translate(${-v[0] * 140}px,${-v[1] * 140}px)`, opacity: 0 }, { transform: pi, opacity: 1 }], { duration: 700, delay: 300 + m.q.split(' ').length * 70, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'backwards' });
   document.documentElement.classList.add('asking');
   if (!seen.has(d.id)) { seen.add(d.id); recap(d, m); }
 }
 function hideAsk() { if (!askFor) return; askFor = null; ask.hidden = true; document.documentElement.classList.remove('asking'); }
-ask.addEventListener('click', () => go(cur + 1));
-ask.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(cur + 1); } });
-// scrolling up on the question takes you back into the deck
-ask.addEventListener('wheel', (e) => { if (e.deltaY < 0) sc(decks[cur]).scrollTop += e.deltaY; }, { passive: true });
-{ let y0 = null; ask.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
-  ask.addEventListener('touchmove', (e) => { if (y0 == null) return; const dy = e.touches[0].clientY - y0; if (dy > 24) { sc(decks[cur]).scrollTop -= dy * 2; y0 = null; } }, { passive: true }); }
-addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' && !ask.hidden) { e.preventDefault(); go(cur + 1); } });
+swipeable(ask, {
+  on: () => !ask.hidden && !busy, dir: () => askDir,
+  move: (d, f, snap) => {
+    const v = VEC[askDir], k = Math.max(-90, d), pi = PI[askPeek.dataset.from];
+    if (snap) {
+      askIn.animate([{ transform: askIn.style.transform || 'none' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.2,1)' });
+      askPeek.animate([{ transform: askPeek.style.transform || pi }, { transform: pi }], { duration: 320, easing: 'cubic-bezier(.2,.9,.2,1)' });
+      askIn.style.transform = ''; askPeek.style.transform = ''; return;
+    }
+    askIn.style.transform = `translate(${v[0] * k * 0.5}px,${v[1] * k * 0.5}px)`; askIn.style.opacity = String(1 - clamp(f, 0, 1) * 0.35);
+    askPeek.style.transform = `${pi} translate(${v[0] * k}px,${v[1] * k}px) scale(${1 + clamp(f, 0, 1) * 0.12})`;
+  },
+  commit: () => {
+    const v = VEC[askDir], pi = PI[askPeek.dataset.from];
+    askIn.animate([{ transform: askIn.style.transform || 'none', opacity: askIn.style.opacity || 1 }, { transform: `translate(${v[0] * innerWidth * 0.6}px,${v[1] * innerHeight * 0.6}px)`, opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' });
+    askPeek.animate([{ transform: askPeek.style.transform || pi }, { transform: `${pi} translate(${v[0] * innerWidth * 0.35}px,${v[1] * innerHeight * 0.35}px) scale(1.25)`, opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' });
+    setTimeout(() => { askIn.getAnimations().forEach((a) => a.cancel()); askPeek.getAnimations().forEach((a) => a.cancel()); askIn.style.transform = ''; askIn.style.opacity = ''; askPeek.style.transform = ''; go(cur + 1); }, 240);
+  },
+  back: () => { hideAsk(); setProg(decks[cur], Math.max(0, prog(decks[cur]) - 0.07)); kick(); },
+});
+addEventListener('keydown', (e) => {
+  const fwd = ['ArrowDown', 'ArrowRight', 'Enter', ' ', 'PageDown'].includes(e.key), bk = ['ArrowUp', 'ArrowLeft', 'Escape', 'PageUp'].includes(e.key);
+  if (!ask.hidden && !busy) { if (fwd) { e.preventDefault(); go(cur + 1); } else if (bk) { e.preventDefault(); hideAsk(); setProg(decks[cur], Math.max(0, prog(decks[cur]) - 0.07)); } }
+  else if (holdRes) { if (fwd) { e.preventDefault(); const r = holdRes; holdRes = null; r('next'); } else if (bk) { e.preventDefault(); const r = holdRes; holdRes = null; r('back'); } }
+});
 
 // ------------------------------------------------------------------------------------------------- the recap tray
 function anchorOf(d) {
@@ -202,51 +258,92 @@ function circuitAssembly(p) {
 }
 
 // ------------------------------------------------------------------------------------------------- the poster tour between stops
-const tourEl = $('#tour'), tpv = $('#tour .tpv'), tourImg = $('#tour img'), tlab = $('#tour .tlab'), tcap = $('#tour .tcap');
+// Swipe once: the deck gives way to its own panel on the real poster, the view pulls back, a path runs from this stop to the
+// next one, and it waits there while Mo points at the printed poster. Swipe again (the same way) to zoom into the next stop;
+// the other way to go back.
+const tourEl = $('#tour'), tpv = $('#tour .tpv'), tourImg = $('#tour img'), tlab = $('#tour .tlab'), tcap = $('#tour .tcap'), tpeek = $('#tour .tpeek');
+const tpath = $('#tour .tpath'), tpathP = tpath.querySelector('path');
 tpv.style.setProperty('--pw', PJ.w + 'px'); tpv.style.setProperty('--ph', PJ.h + 'px'); tpv.style.setProperty('--ls', '74px');
-tlab.innerHTML = PJ.stops.map((s) => `<b data-s="${s.stop}" style="left:${s.rect[0]}px;top:${s.rect[1]}px;width:${s.rect[2]}px;height:${s.rect[3]}px"></b><i style="left:${s.rect[0]}px;top:${s.rect[1]}px">${s.stop}</i>`).join('');
-let posterP = null;
+tpath.setAttribute('width', PJ.w); tpath.setAttribute('height', PJ.h); tpath.setAttribute('viewBox', `0 0 ${PJ.w} ${PJ.h}`);
+tlab.innerHTML = PJ.stops.map((s) => `<b data-s="${s.stop}" style="left:${s.rect[0]}px;top:${s.rect[1]}px;width:${s.rect[2]}px;height:${s.rect[3]}px"></b><i data-s="${s.stop}" style="left:${s.rect[0]}px;top:${s.rect[1]}px">${s.stop}</i>`).join('');
+let posterP = null, holdRes = null, tourDir = 'up';
 const loadPoster = () => posterP || (posterP = loadImage(M + PJ.img).then((im) => { tourImg.src = im.src; return true; }).catch(() => false));
 setTimeout(loadPoster, 1200);
 function view(r, fill) {
   const vw = innerWidth, vh = innerHeight, s = Math.min(vw / r[2], vh / r[3]) * fill;
   return `translate(${vw / 2 - s * (r[0] + r[2] / 2)}px,${vh / 2 - s * (r[1] + r[3] / 2)}px) scale(${s})`;
 }
-tourEl.addEventListener('click', () => tourEl.getAnimations({ subtree: true }).forEach((a) => { try { a.finish(); } catch (e) { /* infinite or idle */ } }));
+function holdView(ra, rb) {           // wide screens: the whole poster; phones (tall): the two stops and what lies between
+  if (innerWidth >= innerHeight) return [0, 0, PJ.w, PJ.h];
+  const x0 = Math.min(ra[0], rb[0]), y0 = Math.min(ra[1], rb[1]), x1 = Math.max(ra[0] + ra[2], rb[0] + rb[2]), y1 = Math.max(ra[1] + ra[3], rb[1] + rb[3]);
+  const m = Math.max(x1 - x0, y1 - y0) * 0.1; return [x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m];
+}
+swipeable(tourEl, {
+  on: () => !!holdRes, dir: () => tourDir, tapSel: '.tpeek, .tlab b.nx, .tlab i.nx',
+  move: (d, f, snap) => {
+    const v = VEC[tourDir], k = Math.max(-80, Math.min(200, d)), pi = PI[tpeek.dataset.from];
+    if (snap) { tpv.style.translate = ''; tpeek.style.transform = ''; return; }
+    tpv.style.translate = `${v[0] * k * 0.35}px ${v[1] * k * 0.35}px`;
+    tpeek.style.transform = `${pi} translate(${v[0] * k}px,${v[1] * k}px) scale(${1 + clamp(f, 0, 1) * 0.12})`;
+  },
+  commit: () => { const r = holdRes; holdRes = null; tpv.style.translate = ''; tpeek.style.transform = ''; r && r('next'); },
+  back: () => { const r = holdRes; holdRes = null; tpv.style.translate = ''; tpeek.style.transform = ''; r && r('back'); },
+});
 async function go(i, { p = 0 } = {}) {
   if (busy || i < 0 || i >= decks.length) return;
   if (i === cur) { setProg(decks[i], p); kick(); return; }
   busy = true; hideAsk(); prevBtn.hidden = true; stopPlay();
-  const a = decks[cur], b = decks[i], sa = STOP[a.id], sb = STOP[b.id];
+  const a = decks[cur], b = decks[i], sa = STOP[a.id], sb = STOP[b.id], hold = i === cur + 1;
   const ok = await Promise.race([loadPoster(), new Promise((r) => setTimeout(() => r(false), 1500))]);
-  const done = () => { busy = false; sc(b).focus({ preventScroll: true }); history.replaceState(null, '', '#' + b.id); kick(); };
+  const done = (d) => { busy = false; sc(d).focus({ preventScroll: true }); history.replaceState(null, '', '#' + d.id); kick(); };
   if (!ok || !sa || !sb || !tourImg.complete) {                      // no poster yet: a plain cross-fade
     b.classList.add('on'); setProg(b, p); b.style.zIndex = 3; a.style.zIndex = 2; cur = i; updateStop(); kick();
     await b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450 }).finished.catch(() => {});
-    a.classList.remove('on'); a.style.zIndex = b.style.zIndex = ''; done(); return;
+    a.classList.remove('on'); a.style.zIndex = b.style.zIndex = ''; done(b); return;
   }
-  const full = [0, 0, PJ.w, PJ.h], ease = 'cubic-bezier(.65,0,.25,1)';
-  const T = { fin: 280, out: 720, hold: 560, zin: 720, fout: 320 }, total = T.out + T.hold + T.zin;
+  const ease = 'cubic-bezier(.65,0,.25,1)', HV = hold ? holdView(sa.rect, sb.rect) : [0, 0, PJ.w, PJ.h];
+  tourDir = dirBetween(sa, sb);
+  for (const x of tlab.children) x.classList.remove('cur', 'nx');
+  tlab.querySelectorAll(`[data-s="${sa.stop}"]`).forEach((x) => x.classList.add('cur')); tlab.querySelectorAll(`[data-s="${sb.stop}"]`).forEach((x) => x.classList.add('nx'));
   const hl = tlab.querySelector(`b[data-s="${sb.stop}"]`);
-  tcap.querySelector('b').textContent = sb.stop; tcap.querySelector('span').textContent = sb.title;
-  tpv.style.transform = view(sa.rect, 1.0); tourEl.hidden = false;
-  // 1. the current deck gives way to its own panel on the poster
-  a.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.94)' }], { duration: T.fin, fill: 'forwards' });
-  await tourEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: T.fin, fill: 'forwards' }).finished.catch(() => {});
+  const [ax, ay] = centre(sa.rect), [bx, by] = centre(sb.rect), L = Math.hypot(bx - ax, by - ay) || 1;
+  const mx = (ax + bx) / 2 + (by - ay) / L * L * 0.16, my = (ay + by) / 2 - (bx - ax) / L * L * 0.16;
+  tpathP.setAttribute('d', `M${ax},${ay} Q${mx},${my} ${bx},${by}`); tpathP.style.strokeWidth = '9';
+  const PL = tpathP.getTotalLength(); tpathP.style.strokeDasharray = `${PL}`; tpathP.style.strokeDashoffset = `${PL}`;
+  tcap.querySelector('.tk').textContent = 'On the poster'; tcap.querySelector('.tt').textContent = `${sa.stop}  \u2192  ${sb.stop}`;
+  tpv.style.transform = view(sa.rect, 1.0); tpv.style.translate = ''; tourEl.hidden = false;
+  // 1. the deck gives way to its own panel on the poster
+  a.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.94)' }], { duration: 280, fill: 'forwards' });
+  await tourEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, fill: 'forwards' }).finished.catch(() => {});
   a.classList.remove('on'); a.getAnimations().forEach((x) => x.cancel());
-  b.classList.add('on'); setProg(b, p); cur = i; updateStop(); kick();      // the next deck waits under the poster
-  // 2-4. zoom out to the whole poster, light the next stop, zoom into it
-  const z = tpv.animate([
-    { transform: view(sa.rect, 1.0), offset: 0, easing: ease }, { transform: view(full, 0.94), offset: T.out / total },
-    { transform: view(full, 0.94), offset: (T.out + T.hold) / total, easing: ease }, { transform: view(sb.rect, 1.0), offset: 1 }], { duration: total, fill: 'forwards' });
-  if (hl) hl.animate([{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 0.35, offset: 0.5 }, { opacity: 1, offset: 0.75 }, { opacity: 1 }], { duration: T.hold + T.zin * 0.5, delay: T.out * 0.75, fill: 'forwards' });
-  tcap.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none', offset: 0.25 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: T.hold + T.zin, delay: T.out * 0.6, fill: 'forwards' });
-  await z.finished.catch(() => {});
-  // 5. the next deck rises out of its panel
-  b.animate([{ opacity: 0, transform: 'scale(1.05)' }, { opacity: 1, transform: 'none' }], { duration: T.fout + 120, easing: 'ease-out' });
-  await tourEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: T.fout, fill: 'forwards' }).finished.catch(() => {});
-  tourEl.hidden = true; [tourEl, tpv, tcap, ...tlab.children].forEach((e) => e.getAnimations().forEach((x) => x.cancel()));
-  done();
+  // 2. pull back; the path runs to the next stop, which lights up
+  await tpv.animate([{ transform: view(sa.rect, 1.0) }, { transform: view(HV, 0.92) }], { duration: 780, easing: ease, fill: 'forwards' }).finished.catch(() => {});
+  tpv.style.transform = view(HV, 0.92); tpv.getAnimations().forEach((x) => x.cancel());
+  tpathP.animate([{ strokeDashoffset: PL }, { strokeDashoffset: 0 }], { duration: 650, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' });
+  if (hl) hl.animate([{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 0.4, offset: 0.6 }, { opacity: 1 }], { duration: 1300, delay: 420, iterations: hold ? Infinity : 1, fill: 'forwards' });
+  tcap.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: 200, fill: 'forwards' });
+  let res = 'next';
+  if (hold) {                         // 3. wait here: this is when Mo points at the printed poster
+    tpeek.querySelector('.nl').textContent = sb.stop; tpeek.querySelector('.nt').textContent = sb.title;
+    tpeek.dataset.from = FROM[tourDir]; tpeek.style.transform = ''; tourEl.dataset.dir = tourDir;
+    tourEl.classList.add('holding');
+    const v = VEC[tourDir], pi = PI[tpeek.dataset.from];
+    tpeek.animate([{ transform: `${pi} translate(${-v[0] * 140}px,${-v[1] * 140}px)`, opacity: 0 }, { transform: pi, opacity: 1 }], { duration: 650, delay: 500, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'backwards' });
+    res = await new Promise((r) => { holdRes = r; });
+    tourEl.classList.remove('holding');
+  } else await new Promise((r) => setTimeout(r, 380));
+  const target = res === 'back' ? a : b, tr = res === 'back' ? sa : sb;
+  // 4. zoom into the stop (the next one, or back into this one)
+  target.classList.add('on'); setProg(target, res === 'back' ? 1 : p);
+  if (res !== 'back') { cur = i; updateStop(); }
+  kick();
+  tcap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' });
+  await tpv.animate([{ transform: view(HV, 0.92) }, { transform: view(tr.rect, 1.0) }], { duration: 760, easing: ease, fill: 'forwards' }).finished.catch(() => {});
+  // 5. the deck rises out of its panel
+  target.animate([{ opacity: 0, transform: 'scale(1.05)' }, { opacity: 1, transform: 'none' }], { duration: 440, easing: 'ease-out' });
+  await tourEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, fill: 'forwards' }).finished.catch(() => {});
+  tourEl.hidden = true; [tourEl, tpv, tcap, tpathP, tpeek, ...tlab.children].forEach((e) => e.getAnimations().forEach((x) => x.cancel()));
+  done(target);
 }
 window.__decks = {
   go: (id, p = 0) => { const i = ids.indexOf(id); if (i >= 0) go(i, { p }); },
@@ -271,6 +368,24 @@ function startPlay() { if (prog(tv) > 0.995) setProg(tv, 0); playing = true; ste
 function stopPlay() { if (!playing) return; playing = false; playBtn.classList.remove('on'); playBtn.setAttribute('aria-label', 'Play the trial'); }
 playBtn.addEventListener('click', () => (playing ? stopPlay() : startPlay()));
 for (const ev of ['wheel', 'touchstart', 'keydown']) addEventListener(ev, (e) => { if (playing && !(e.target && e.target.closest && e.target.closest('#play'))) stopPlay(); }, { passive: true });
+
+// ------------------------------------------------------------------------------------------------- iPhone Safari
+// iPhone Safari gives pages no full-screen. What it does do: a real swipe that scrolls the page hides its bars, and with the
+// page never scrolling after that (every deck scrolls inside itself), they stay hidden. So on iPhone the page opens on a title
+// screen that asks for one swipe up.
+{
+  const iPhone = /iPhone|iPod/.test(navigator.userAgent) && !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  if (iPhone && !standalone) {
+    const stt = $('#starter'); document.documentElement.classList.add('iosbar'); stt.hidden = false;
+    const off = () => {
+      if (scrollY < 20) return; removeEventListener('scroll', off);
+      stt.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-50px)' }], { duration: 420, easing: 'ease-in', fill: 'forwards' }).finished.then(() => stt.remove()).catch(() => stt.remove());
+      setTimeout(() => dispatchEvent(new Event('resize')), 450);
+    };
+    addEventListener('scroll', off, { passive: true });
+  }
+}
 
 // ------------------------------------------------------------------------------------------------- full screen
 const fsBtn = $('#fsbtn'), root = document.documentElement;
