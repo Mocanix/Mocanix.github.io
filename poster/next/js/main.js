@@ -24,7 +24,7 @@ cams.load(() => trialView.draw(trialView.t, true));
 
 // ------------------------------------------------------------------------------------------------- the zoom-out
 let dive = null;
-try { const mod = await import('./dive.js'); dive = await mod.createDive({ canvas: $('#gl'), fieldCanvas, win, windowImg }); }
+try { const mod = await import('./dive.js?v=5'); dive = await mod.createDive({ canvas: $('#gl'), fieldCanvas, win, windowImg }); }
 catch (e) { console.warn('3D view unavailable, showing the flat view', e); document.body.classList.add('no3d'); }
 const flat = $('#flat'), flatCtx = flat.getContext('2d');
 const cue = $('#dive .cue'), caps = $$('#dive .dcap'), dots = $$('#dive .rail li'), intro = $('#dive .intro'), scaleEl = $('#dive .scale'), scaleBar = $('#dive .scale i'), scaleLab = $('#dive .scale b');
@@ -47,7 +47,7 @@ function flatView(p) {
 
 // ------------------------------------------------------------------------------------------------- chapter decks
 const chapters = {};
-try { const C = await import('./charts.js'); for (const ch of await C.build()) chapters[ch.el.id] = ch; } catch (e) { console.warn('charts', e); }
+try { const C = await import('./charts.js?v=5'); for (const ch of await C.build()) chapters[ch.el.id] = ch; } catch (e) { console.warn('charts', e); }
 
 // ------------------------------------------------------------------------------------------------- decks
 const decks = $$('#decks > .deck'), ids = decks.map((d) => d.id);
@@ -244,7 +244,7 @@ if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {
 }
 
 // ------------------------------------------------------------------------------------------------- poster map + copy email
-try { const N = await import('./nav.js'); N.build(); } catch (e) { console.warn('nav', e); }
+try { const N = await import('./nav.js?v=5'); N.build(); } catch (e) { console.warn('nav', e); }
 const copy = $('#copy');
 if (copy) copy.addEventListener('click', async () => {
   const t = $('#mail').textContent.trim();
