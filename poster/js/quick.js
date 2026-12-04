@@ -8,7 +8,7 @@ import { FieldPainter, CamSheets, loadImage } from './field.js?v=9';
 import { Trial } from './trial.js?v=4';
 import { makeF1 } from './f1clip.js?v=1';
 import { makeQ } from './qclip.js?v=2';
-import { makeG, makeIJ } from './gijclip.js?v=5';
+import { makeG, makeIJ } from './gijclip.js?v=8';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -31,7 +31,7 @@ const CLIPS = [
   { k: 'D', lab: 'Down to single neurons, firing', segs: [{ d: 'dive', p: [0.5, 0.0], s: 6.5 }, { d: 'dive', p: [0.0, 0.0], s: 2.5 }] },
   { k: 'F', lab: '122 S1Oro IT neurons, three trials', segs: [{ d: 'ch-f1', p: [0, 1], s: 11, e: 'lin' }] },
   // G, I, J follow poster v14's figures (real_data.py ladder() / hero(); js/gijclip.js)
-  { k: 'G', lab: 'One cell, all 95 trials', step: (p) => (p < 0.35 ? 'One cell, all 95 trials' : p < 0.7 ? "Its average = one row of all 122" : 'Their average'), segs: [{ d: 'ch-g', p: [0, 1], s: 13, e: 'lin' }] },
+  { k: 'G', lab: 'One cell, every trial', step: (p) => (p < 0.3 ? 'One cell, every trial' : p < 0.46 ? 'Average its trials = one dot' : p < 0.67 ? 'One dot per cell, by type' : 'Types make the average'), segs: [{ d: 'ch-g', p: [0, 1], s: 14, e: 'lin' }] },   // poster v17-v19 G1 (ladder2)
   { k: 'I', lab: 'S1Oro: IT and PT, averaged', step: (p) => (p < 0.27 ? 'S1Oro: IT and PT, averaged' : p < 0.5 ? 'Each cell while handling' : p < 0.7 ? 'Sorted into response types' : (innerWidth < 900 && chapters['ch-ij'].label(p)) || 'Each type: PT falls, IT near baseline'), segs: [{ d: 'ch-ij', p: [0, 1], s: 12, e: 'lin' }] },
   { k: 'J', lab: 'FLMo: IT and PT, averaged', step: (p) => (p < 0.27 ? 'FLMo: IT and PT, averaged' : p < 0.5 ? 'Each cell while handling' : p < 0.7 ? 'Sorted into response types' : (innerWidth < 900 && chapters['ch-jj'].label(p)) || 'Each type: IT rises and stays up'), segs: [{ d: 'ch-jj', p: [0, 1], s: 12, e: 'lin' }] },
   { k: 'H', lab: 'Every mouse, then the circuit', segs: [{ d: 'ch-mice', p: [0.0, 1.0], s: 6.5 }, { d: 'ch-circuit', p: [0.3, 1.0], s: 5 }] },

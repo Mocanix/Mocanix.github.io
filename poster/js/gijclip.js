@@ -41,67 +41,84 @@ function wrap(ctx, text, maxW) { const out = []; let ln = ''; for (const w of te
 let JP = null; const getJ = (M) => JP || (JP = fetch(M + 'gij.json').then((r) => r.json()));
 
 // ================================================================================================= G
+// As poster v17-v19 (real_data.py ladder2(); Mo 09:48: "showing just the [heat map] emphasizing it's ONE cell each trial, then ... ONE cell
+// from all (scatter) and then ... distinct types contribute to a population average"):
+//   1 one cell, every trial (heat map, each trial's lick and pellet-in-mouth dots) -> 2 its trials average to one dot (x = mean -0.6 to
+//   -0.1 s, food reaching the mouth; y = mean 0.5-4 s, handling), then every cell's dot, coloured by response type, the example ringed ->
+//   3 each type's average, then the average of all 122 (mean +- SEM) on top.
 export async function makeG(M = 'media/') {
-  const [J, g1, g2] = await Promise.all([getJ(M), load(M + 'g1t.webp'), load(M + 'g2.webp')]);
-  const G = J.G, o = shell('ch-g', 'One S1Oro IT cell over all its trials, then all 122 cells, then their average');
-  const LUT = Array.from({ length: 256 }, (_, i) => '#' + J.lut.slice(i * 6, i * 6 + 6));
-  const vcol = (v) => LUT[Math.round(clamp((v - G.lim2[0]) / (G.lim2[1] - G.lim2[0]), 0, 1) * 255)];
-  const yr1 = [Math.min(-10, ...G.mu1.map((m, i) => m - G.se1[i])), Math.max(...G.mu1.map((m, i) => m + G.se1[i])) * 1.12];
-  const yr2 = [Math.min(-6, ...G.mu2.map((m, i) => m - G.se2[i])), Math.max(...G.mu2.map((m, i) => m + G.se2[i])) * 1.18];
+  const [J, g1] = await Promise.all([getJ(M), load(M + 'g1t.webp')]);
+  const G = J.G, o = shell('ch-g', 'One S1Oro IT cell over all its trials; every cell as one dot by response type; the types and their average');
+  const LIFT = { '#006B6B': '#2B7D7D', '#7FE0E0': '#C4F8F8', '#7A007A': '#8E2E8E', '#E58AE5': '#F6BDF6' }, SH = G.shades.map((c) => LIFT[c] || c);
+  const xs = G.xv.filter((v) => v != null), ys = G.yv.filter((v) => v != null);
+  const xr = [Math.min(...xs) - 4, Math.max(...xs) + 8], yr = [Math.min(...ys) - 3, Math.max(...ys) + 4];
+  const all3 = [...G.tmu.flat(), ...G.mu2.map((m, i) => m + G.se2[i]), ...G.mu2.map((m, i) => m - G.se2[i])].filter((v) => v != null);
+  const y3 = [Math.min(...all3) - 1.5, Math.max(...all3) + 2];
+  let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); const order = G.xv.map((_, i) => [rnd(), i]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   function update(p) {
     const { ctx, cv } = o, d = o.d, W = cv.width, H = cv.height, wide = W / d >= 900; ctx.clearRect(0, 0, W, H);
-    const cw = wide ? Math.min(W * 0.56, 820 * d) : W - 64 * d, x0 = wide ? (W - cw) / 2 : 46 * d;
-    const hm = { x: x0, y: H * (wide ? 0.15 : 0.14), w: cw, h: H * (wide ? 0.34 : 0.31) }, tr = { x: x0, y: H * (wide ? 0.56 : 0.52), w: cw, h: H * (wide ? 0.24 : 0.24) };
-    const X = (t) => tr.x + (t + 2) / 6 * tr.w, XH = (t) => hm.x + (t + 2) / 6 * hm.w;
-    const s1 = ss(0.0, 0.06, p), rows = ss(0.02, 0.16, p), dots = ss(0.1, 0.18, p), avg1 = ss(0.16, 0.32, p);
-    const swap = ss(0.36, 0.5, p), fly = ss(0.48, 0.64, p), squeeze = ss(0.7, 0.84, p), avg2 = ss(0.76, 0.94, p), note = ss(0.94, 0.99, p);
-    // --- the heat maps: 95 trials (step 1) -> 122 cells (step 2), then the 122 rows squeeze down into their average (step 3)
-    ctx.save(); ctx.imageSmoothingEnabled = false;
-    if (swap < 1) { const k = Math.round(G.nT * rows); ctx.globalAlpha = s1 * (1 - swap);
-      if (k > 0) ctx.drawImage(g1, 0, 0, g1.naturalWidth, k, hm.x, hm.y, hm.w, hm.h * k / G.nT);
-      if (dots > 0) { ctx.globalAlpha = s1 * (1 - swap) * dots; for (let i = 0; i < Math.min(k, G.nT); i++) { const y = hm.y + (i + 0.5) / G.nT * hm.h;
-        for (const [key, col] of [['lick', C.lick], ['pim', C.pim]]) { const v = G[key][i]; if (v == null || v < -2 || v > 4) continue; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(XH(v), y, 1.8 * d, 0, 7); ctx.fill(); } } } }
-    if (swap > 0) { const yTop = lerp(hm.y, tr.y + tr.h * 0.35, squeeze), hh = lerp(hm.h, tr.h * 0.1, squeeze);
-      ctx.globalAlpha = swap * (1 - squeeze); if (squeeze < 1) ctx.drawImage(g2, hm.x, yTop, hm.w, hh); }
-    ctx.restore();
-    vline(ctx, d, XH(0), hm.y, hm.y + hm.h, C.lift, 2.4, s1 * (1 - squeeze));
-    // labels on the map
-    font(ctx, d, wide ? 13 : 11.5, 700); ctx.fillStyle = C.ink2; ctx.textAlign = 'left';
-    ctx.globalAlpha = s1 * (1 - swap); ctx.fillText(`one cell · ${G.nT} trials`, hm.x, hm.y - 7 * d);
-    ctx.globalAlpha = swap * (1 - squeeze); ctx.fillText(`${G.nC} cells · each its average`, hm.x, hm.y - 7 * d); ctx.globalAlpha = 1;
-    // --- step 1's average (bottom) -> it flies up as a strip into its own row of the 122
-    const Y1 = (v) => tr.y + (1 - (v - yr1[0]) / (yr1[1] - yr1[0])) * tr.h, Y2 = (v) => tr.y + (1 - (v - yr2[0]) / (yr2[1] - yr2[0])) * tr.h;
-    if (avg1 > 0 && fly < 1) {
-      const a = 1 - ss(0, 0.5, fly);
-      ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = C.band; ctx.fillRect(X(0.5), tr.y, X(4) - X(0.5), tr.h); ctx.restore();
-      vline(ctx, d, X(0), tr.y, tr.y + tr.h, C.lift, 2.4, a); vline(ctx, d, X(G.ev.lick), tr.y, tr.y + tr.h, C.lick, 1.6, a * 0.9); vline(ctx, d, X(G.ev.pim), tr.y, tr.y + tr.h, C.pim, 1.6, a * 0.9);
-      curve(ctx, d, X, Y1, J, G.mu1, G.se1, C.s1, 3, lerp(-2, 4, avg1), a); axisT(ctx, d, X, tr.y + tr.h, a);
-      font(ctx, d, wide ? 13 : 11.5, 700); ctx.globalAlpha = a; ctx.fillStyle = C.s1; ctx.textAlign = 'left'; ctx.fillText('its average', tr.x, tr.y - 7 * d); ctx.globalAlpha = 1;
+    const cw = wide ? Math.min(W * 0.4, 640 * d) : W - 64 * d;
+    const top = wide ? { x: W * 0.08, y: H * 0.16, w: cw, h: H * 0.6 } : { x: 46 * d, y: H * 0.13, w: cw, h: H * 0.36 };
+    const bot = wide ? { x: W * 0.56, y: H * 0.16, w: W * 0.34, h: H * 0.6 } : { x: 46 * d, y: H * 0.57, w: cw, h: H * 0.22 };
+    const q1 = ss(0.0, 0.2, p), dots1 = ss(0.12, 0.22, p), col = ss(0.27, 0.4, p), one = ss(0.38, 0.46, p), others = ss(0.46, 0.6, p), tint = ss(0.58, 0.66, p);
+    const tr = ss(0.68, 0.86, p), allm = ss(0.84, 0.97, p);
+    const XS = (v) => top.x + (v - xr[0]) / (xr[1] - xr[0]) * top.w, YS = (v) => top.y + (1 - (v - yr[0]) / (yr[1] - yr[0])) * top.h, XH = (t) => top.x + (t + 2) / 6 * top.w;
+    const cx = XS(G.xv[G.cell]), cy = YS(G.yv[G.cell]);
+    // --- 1: one cell, every trial; then the map collapses into the one dot its trials average to
+    if (col < 1) {
+      const k = Math.round(G.nT * q1), x = lerp(top.x, cx, col), y = lerp(top.y, cy, col), w = lerp(top.w, 0, col), h = lerp(top.h, 0, col);
+      ctx.save(); ctx.globalAlpha = 1 - col * 0.3; ctx.imageSmoothingEnabled = false; if (k > 0) ctx.drawImage(g1, 0, 0, g1.naturalWidth, k, x, y, w, h * k / G.nT);
+      if (dots1 > 0 && col < 0.2) { ctx.globalAlpha = dots1 * (1 - col * 5); for (let i = 0; i < k; i++) { const yy = top.y + (i + 0.5) / G.nT * top.h;
+        for (const [key, c] of [['lick', C.lick], ['pim', C.pim]]) { const v = G[key][i]; if (v == null || v < -2 || v > 4) continue; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(XH(v), yy, 1.8 * d, 0, 7); ctx.fill(); } } }
+      ctx.restore();
+      if (col < 0.3) { vline(ctx, d, XH(0), top.y, top.y + top.h, C.lift, 2.4, 1 - col / 0.3); axisT(ctx, d, XH, top.y + top.h, q1 * (1 - col / 0.3));
+        font(ctx, d, wide ? 13 : 11.5, 700); ctx.fillStyle = C.ink2; ctx.textAlign = 'left'; ctx.globalAlpha = q1 * (1 - col / 0.3); ctx.fillText(`one cell · ${G.nT} trials`, top.x, top.y - 7 * d); ctx.globalAlpha = 1; }
     }
-    const rowY = hm.y + (G.row + 0.5) / G.nC * hm.h, rowH = Math.max(2 * d, hm.h / G.nC);
-    if (fly > 0 && squeeze < 1) {
-      const y = lerp(tr.y + tr.h * 0.5, rowY, fly), h = lerp(tr.h * 0.18, rowH * 1.6, fly), a = 1 - squeeze;
-      ctx.save(); ctx.globalAlpha = a; const n = G.rowtrace.length, sw = hm.w / n;
-      for (let i = 0; i < n; i++) { ctx.fillStyle = vcol(G.rowtrace[i]); ctx.fillRect(hm.x + i * sw, y - h / 2, sw + 0.6, h); }
-      ctx.lineWidth = 2.2 * d; ctx.strokeStyle = '#fff'; ctx.strokeRect(hm.x - 1 * d, y - h / 2 - 1 * d, hm.w + 2 * d, h + 2 * d);
-      ctx.lineWidth = 1.4 * d; ctx.strokeStyle = C.lift; ctx.strokeRect(hm.x - 3 * d, y - h / 2 - 3 * d, hm.w + 6 * d, h + 6 * d); ctx.restore();
-      const la = ss(0.6, 0.66, p) * (1 - squeeze); if (la > 0) { font(ctx, d, wide ? 15 : 13, 800); ctx.globalAlpha = la; ctx.fillStyle = C.lift; ctx.textAlign = 'right';
-        const lt = "this cell's average = one row", lw_ = ctx.measureText(lt).width; ctx.fillStyle = 'rgba(7,9,13,.82)'; ctx.fillRect(hm.x + hm.w - lw_ - 8 * d, y - h / 2 - 27 * d, lw_ + 10 * d, 20 * d);
-        ctx.fillStyle = '#ff6b5e'; ctx.fillText(lt, hm.x + hm.w - 3 * d, y - h / 2 - 12 * d); ctx.globalAlpha = 1; }
+    // --- 2: the scatter: axes, the example cell's dot, then every cell, then coloured by type
+    if (col > 0.6) {
+      const ax = ss(0.6, 1, col);
+      ctx.save(); ctx.globalAlpha = ax; ctx.strokeStyle = 'rgba(238,241,245,.3)'; ctx.lineWidth = d; ctx.setLineDash([4 * d, 3 * d]); ctx.beginPath(); ctx.moveTo(top.x, YS(0)); ctx.lineTo(top.x + top.w, YS(0)); ctx.stroke();
+      ctx.setLineDash([]); ctx.strokeStyle = 'rgba(238,241,245,.15)'; ctx.beginPath(); ctx.moveTo(XS(0), top.y); ctx.lineTo(XS(0), top.y + top.h); ctx.stroke();
+      font(ctx, d, 11, 600); ctx.fillStyle = C.ink2; ctx.textAlign = 'center'; ctx.fillText('as food reaches the mouth (%)', top.x + top.w / 2, top.y + top.h + 18 * d);
+      for (const v of [0, 25, 50]) { if (v < xr[0] || v > xr[1]) continue; ctx.fillStyle = C.ink3; ctx.fillText((v ? '+' : '') + v, XS(v), top.y + top.h + 4 * d); }
+      ctx.save(); ctx.translate(top.x - 22 * d, top.y + top.h / 2); ctx.rotate(-Math.PI / 2); ctx.fillStyle = C.ink2; ctx.fillText('while handling (%)', 0, 0); ctx.restore();
+      ctx.textAlign = 'right'; ctx.fillStyle = C.ink3; for (const v of [-20, 0, 20]) if (v > yr[0] && v < yr[1]) ctx.fillText((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v), top.x - 6 * d, YS(v) + 4 * d);
+      ctx.restore();
+      const r = Math.max(2.4 * d, Math.min(4 * d, top.w / 120));
+      order.forEach((i, n) => {
+        if (i === G.cell) return; const v = G.xv[i], w = G.yv[i]; if (v == null || w == null) return;
+        const a = clamp(others * 1.6 - (n / order.length) * 0.6, 0, 1); if (a <= 0) return;
+        ctx.globalAlpha = 0.9 * a; ctx.fillStyle = tint > 0.5 ? SH[G.lab[i]] : '#9aa3ad'; ctx.beginPath(); ctx.arc(XS(v), YS(w), r, 0, 7); ctx.fill();
+      });
+      ctx.globalAlpha = 1; const ec = tint > 0.5 ? SH[G.lab[G.cell]] : '#eef1f5';
+      ctx.fillStyle = ec; ctx.beginPath(); ctx.arc(cx, cy, r * 1.3, 0, 7); ctx.fill();
+      if (one > 0) { ctx.globalAlpha = one; ctx.strokeStyle = C.lift; ctx.lineWidth = 2.6 * d; ctx.beginPath(); ctx.arc(cx, cy, 11 * d, 0, 7); ctx.stroke();
+        font(ctx, d, wide ? 14 : 12.5, 800); ctx.fillStyle = '#ff6b5e'; ctx.textAlign = 'right'; ctx.fillText('example cell', cx - 14 * d, cy - 14 * d);
+        const lab2 = 'average its trials = one dot'; if (others < 0.9) { ctx.globalAlpha = one * (1 - others); ctx.fillText(lab2, top.x + top.w, top.y + top.h - 8 * d); }
+        ctx.globalAlpha = 1; }
+      if (tint > 0.5) { ctx.globalAlpha = ss(0.5, 1, tint);   // the type numbers at the left edge, level with their clouds
+        for (let j = 0; j < G.K; j++) { const v = G.yv.filter((_, i) => G.lab[i] === j).sort((a, b) => a - b), m = v[v.length >> 1]; const x = top.x + 12 * d, y = YS(m);
+          ctx.fillStyle = SH[j]; ctx.beginPath(); ctx.arc(x, y, 9 * d, 0, 7); ctx.fill(); font(ctx, d, 11, 800); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(String(j + 1), x, y + 4 * d); }
+        ctx.globalAlpha = 1; }
+      font(ctx, d, wide ? 13 : 11.5, 700); ctx.fillStyle = C.ink2; ctx.textAlign = 'left'; ctx.globalAlpha = ax;
+      ctx.fillText(tint > 0.5 ? `${G.nC} cells · colour = response type` : others > 0 ? `${G.nC} cells · one dot each` : 'one cell, all its trials averaged', top.x, top.y - 7 * d); ctx.globalAlpha = 1;
     }
-    // --- step 3: their average
-    if (avg2 > 0) {
-      ctx.save(); ctx.fillStyle = C.band; ctx.fillRect(X(0.5), tr.y, X(4) - X(0.5), tr.h); ctx.restore();
-      vline(ctx, d, X(0), tr.y, tr.y + tr.h, C.lift, 2.4); vline(ctx, d, X(G.ev.lick), tr.y, tr.y + tr.h, C.lick, 1.6, 0.9); vline(ctx, d, X(G.ev.pim), tr.y, tr.y + tr.h, C.pim, 1.6, 0.9);
-      ctx.save(); ctx.strokeStyle = 'rgba(238,241,245,.28)'; ctx.lineWidth = d; ctx.setLineDash([3 * d, 4 * d]); ctx.beginPath(); ctx.moveTo(tr.x, Y2(0)); ctx.lineTo(tr.x + tr.w, Y2(0)); ctx.stroke(); ctx.restore();
-      curve(ctx, d, X, Y2, J, G.mu2, G.se2, C.s1, 3.6, lerp(-2, 4, avg2)); axisT(ctx, d, X, tr.y + tr.h);
-      font(ctx, d, wide ? 13 : 11.5, 700); ctx.fillStyle = C.s1; ctx.textAlign = 'left'; ctx.fillText(`average of all ${G.nC} · mean ± SEM`, tr.x, tr.y - 7 * d);
-      if (note > 0) { let ip = 0; G.mu2.forEach((v, i) => { if (v > G.mu2[ip]) ip = i; }); const px = X(J.T0 + ip * J.dt), py = Y2(G.mu2[ip]);
-        ctx.globalAlpha = note; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.8 * d; ctx.beginPath(); ctx.moveTo(px + 10 * d, py); ctx.lineTo(px + 40 * d, py + 8 * d); ctx.stroke();
-        font(ctx, d, wide ? 15 : 13, 800); ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.fillText('food reaches the mouth', px + 44 * d, py + 12 * d); ctx.globalAlpha = 1; }
-      // 5 % bar
-      ctx.strokeStyle = 'rgba(233,237,242,.6)'; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.moveTo(tr.x - 10 * d, Y2(0)); ctx.lineTo(tr.x - 10 * d, Y2(5)); ctx.stroke();
-      font(ctx, d, 10.5, 500); ctx.fillStyle = C.ink3; ctx.textAlign = 'right'; ctx.fillText('5%', tr.x - 14 * d, (Y2(0) + Y2(5)) / 2 + 3 * d);
+    // --- 3: the types make the average
+    if (tr > 0) {
+      const X = (t) => bot.x + (t + 2) / 6 * bot.w, Y = (v) => bot.y + (1 - (v - y3[0]) / (y3[1] - y3[0])) * bot.h;
+      ctx.fillStyle = C.band; ctx.fillRect(X(0.5), bot.y, X(4) - X(0.5), bot.h);
+      ctx.save(); ctx.strokeStyle = 'rgba(238,241,245,.28)'; ctx.lineWidth = d; ctx.setLineDash([3 * d, 4 * d]); ctx.beginPath(); ctx.moveTo(bot.x, Y(0)); ctx.lineTo(bot.x + bot.w, Y(0)); ctx.stroke(); ctx.restore();
+      vline(ctx, d, X(0), bot.y, bot.y + bot.h, C.lift, 2.4);
+      for (let j = 0; j < G.K; j++) { const q = ss(j * 0.2, 0.5 + j * 0.2, tr); if (q <= 0) continue; curve(ctx, d, X, Y, J, G.tmu[j], null, SH[j], 2.6, lerp(-2, 4, q));
+        if (q > 0.9) { font(ctx, d, wide ? 13 : 11.5, 800); ctx.fillStyle = SH[j]; ctx.textAlign = 'right'; const yv_ = clamp(Y(G.tmu[j][G.tmu[j].length - 1]) - 7 * d, bot.y + 34 * d, bot.y + bot.h - 16 * d); ctx.fillText(`${j + 1} · ${G.share[j]}%`, bot.x + bot.w, yv_); } }
+      if (allm > 0) { curve(ctx, d, X, Y, J, G.mu2, G.se2, C.s1, 4.6, lerp(-2, 4, allm));
+        if (allm > 0.9) { font(ctx, d, wide ? 14 : 12.5, 800); const t_ = `all ${G.nC} cells (thick)`, tw_ = ctx.measureText(t_).width; ctx.fillStyle = 'rgba(7,9,13,.82)'; ctx.fillRect(bot.x + bot.w - tw_ - 8 * d, bot.y + 3 * d, tw_ + 8 * d, 18 * d); ctx.fillStyle = C.s1; ctx.textAlign = 'right'; ctx.fillText(t_, bot.x + bot.w - 4 * d, bot.y + 16 * d); } }
+      axisT(ctx, d, X, bot.y + bot.h);
+      font(ctx, d, wide ? 13 : 11.5, 700); ctx.fillStyle = C.ink2; ctx.textAlign = 'left'; ctx.fillText('each type, and all cells (thick)', bot.x, bot.y - 7 * d);
+      // the poster's caption
+      const ca = ss(0.3, 0.8, tr); if (ca > 0) { font(ctx, d, wide ? 11.5 : 9.5, 500); ctx.fillStyle = C.ink3; ctx.textAlign = 'left'; ctx.globalAlpha = ca;
+        const txt = `Response types: clusters found on all S1Oro IT cells recorded at 30 frames/s (${G.pool[0].toLocaleString('en-US')} cells, ${G.pool[1]} mice). Dots: each cell's mean ΔF/F −0.6 to −0.1 s (food reaching the mouth) and 0.5–4 s (handling) after hand lift; % = share of this session's cells.`;
+        const lines = wrap(ctx, txt, W - (wide ? W * 0.16 : 48 * d)); const y0 = wide ? H * 0.86 : H * 0.845; lines.forEach((l, k) => ctx.fillText(l, wide ? W * 0.08 : 24 * d, y0 + k * (wide ? 15 : 12.5) * d)); ctx.globalAlpha = 1; }
     }
   }
   return { el: o.sec, update };
@@ -112,7 +129,7 @@ export async function makeIJ(letter, M = 'media/') {
   const J = await getJ(M), A = J[letter], area = letter === 'I' ? 'S1Oro' : 'FLMo';
   const o = shell('ch-' + letter.toLowerCase() + 'j', `${area}: IT and PT averages, each cell by response type, each type's trace`);
   const TCOL = { IT: C.it, PT: C.pt };
-  const LIFT = { '#006B6B': '#2E9C9C', '#7A007A': '#A640A6' };   // NB·43: the poster's darkest type shades, lifted for the dark page
+  const LIFT = { '#006B6B': '#2B7D7D', '#7FE0E0': '#C4F8F8', '#7A007A': '#8E2E8E', '#E58AE5': '#F6BDF6' };   // NB·43: the poster's darkest type shades, lifted for the dark page
   for (const typ of ['IT', 'PT']) A[typ].shades = A[typ].shades.map((c) => LIFT[c] || c);
   const all = [...A.IT.mu.map((m, i) => [m - A.IT.se[i], m + A.IT.se[i]]), ...A.PT.mu.map((m, i) => [m - A.PT.se[i], m + A.PT.se[i]])].flat();
   const yrA = [Math.min(...all) - 1, Math.max(...all) + 1];
