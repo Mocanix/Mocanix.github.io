@@ -1,8 +1,9 @@
-// Poster companion v2 (CAREER·8, 2026-12-03). Decks: one at a time, each scrolled inside itself (the page never scrolls,
-// so Safari's toolbar never jumps). At the end of a deck a question with an arrow appears, somewhere different each time;
-// tapping it opens the next deck through an iris that grows from the arrow. Each deck finished drops a glyph of its finding
-// into the tray at the top (the recap); at the take-home the FLMo IT and S1Oro PT glyphs fly into the circuit.
-import { FieldPainter, CamSheets, loadImage } from './field.js?v=7';
+// Poster companion v2 (CAREER·8, 2026-12-03; Mo 21:04: "optimize this to work WITH the poster"). The page follows the poster:
+// eight stops, A to H, in the poster's reading order, each with the same red letter on the printed poster. Each deck carries
+// only the words a judge can take in while listening to Mo (budget per stop in media/poster.json). A deck ends on its question,
+// full screen; tapping it zooms out onto the real poster, lights the next stop, and zooms into it. The page itself never scrolls
+// (each deck scrolls inside itself), so Safari's toolbar never jumps. A tray at the top collects one glyph per stop seen.
+import { FieldPainter, CamSheets, loadImage } from './field.js?v=8';
 import { Trial, pOfHold, tAt } from './trial.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -11,23 +12,22 @@ const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t
 const M = 'media/';
 
 const getJSON = (u) => fetch(M + u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
-const [trial, win, camsMeta, FLD] = await Promise.all([getJSON('trial.json'), getJSON('window.json'), getJSON('cams.json'), getJSON('fields.json')]);
+const [trial, win, camsMeta, FLD, PJ] = await Promise.all([getJSON('trial.json'), getJSON('window.json'), getJSON('cams.json'), getJSON('fields.json'), getJSON('poster.json')]);
 const [fieldImg, windowImg, mainImg, mainData] = await Promise.all([loadImage(M + 'field.webp'), loadImage(M + 'window_tissue.webp'), loadImage(M + FLD.main.img), getJSON(FLD.main.data)]);
 win.field = FLD.main.corners;                                  // the opening field (fields.py): its own Tessera placement
 document.body.classList.add('ready');
 
-const painter = new FieldPainter(mainImg, mainData);           // the opening field, its own neurons and trial
+const painter = new FieldPainter(mainImg, mainData);           // the zoom-out's field, its own neurons and trial
 const fieldCanvas = document.createElement('canvas'); fieldCanvas.width = fieldCanvas.height = 512;
 const fctx = fieldCanvas.getContext('2d');
 const cams = new CamSheets(camsMeta, M);
 const trialView = new Trial($('#trial'), { trial, fieldImg, cams });
 cams.load(() => trialView.draw(trialView.t, true));
 
-// ------------------------------------------------------------------------------------------------- the zoom-out
+// ------------------------------------------------------------------------------------------------- stop C: the zoom-out
 let dive = null;
-try { const mod = await import('./dive.js?v=7'); dive = await mod.createDive({ canvas: $('#gl'), fieldCanvas, win, windowImg }); }
+try { const mod = await import('./dive.js?v=8'); dive = await mod.createDive({ canvas: $('#gl'), fieldCanvas, win, windowImg }); }
 catch (e) { console.warn('3D view unavailable, showing the flat view', e); document.body.classList.add('no3d'); }
-// every field on this window glows on the brain's surface (main first, the others as they load)
 const surf = [];
 if (dive) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 512;
@@ -44,11 +44,10 @@ if (dive) {
 }
 let frameNo = 0;
 const flat = $('#flat'), flatCtx = flat.getContext('2d');
-const cue = $('#dive .cue'), caps = $$('#dive .dcap'), dots = $$('#dive .rail li'), intro = $('#dive .intro'), scaleEl = $('#dive .scale'), scaleBar = $('#dive .scale i'), scaleLab = $('#dive .scale b');
+const cue = $('#dive .cue'), caps = $$('#dive .dcap'), dots = $$('#dive .rail li'), scaleEl = $('#dive .scale'), scaleBar = $('#dive .scale i'), scaleLab = $('#dive .scale b');
 function niceScale(mmPerPx) { const o = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 50]; let b = o[0]; for (const v of o) if (v / mmPerPx <= 150) b = v; return b; }
 function hud(p, info) {
-  intro.style.opacity = 1 - ss(0.025, 0.075, p); intro.style.transform = `translateY(${-30 * ss(0.02, 0.08, p)}px)`;
-  cue.style.opacity = 1 - ss(0.015, 0.05, p);
+  if (cue) cue.style.opacity = 1 - ss(0.015, 0.05, p);
   for (const c of caps) c.classList.toggle('on', p >= +c.dataset.a && p < +c.dataset.b);
   const stage = [0.17, 0.30, 0.48, 0.64].filter((x) => p >= x).length; dots.forEach((d, i) => d.classList.toggle('on', i <= stage));
   if (info && info.mmPerPx > 0) { const L = niceScale(info.mmPerPx); scaleEl.classList.add('on'); scaleBar.style.width = (L / info.mmPerPx).toFixed(1) + 'px'; scaleLab.textContent = L < 1 ? Math.round(L * 1000) + ' µm' : L + ' mm'; }
@@ -64,10 +63,11 @@ function flatView(p) {
 
 // ------------------------------------------------------------------------------------------------- chapter decks
 const chapters = {};
-try { const C = await import('./charts.js?v=7'); for (const ch of await C.build()) chapters[ch.el.id] = ch; } catch (e) { console.warn('charts', e); }
+try { const C = await import('./charts.js?v=8'); for (const ch of await C.build()) chapters[ch.el.id] = ch; } catch (e) { console.warn('charts', e); }
 
-// ------------------------------------------------------------------------------------------------- decks
+// ------------------------------------------------------------------------------------------------- decks and stops
 const decks = $$('#decks > .deck'), ids = decks.map((d) => d.id);
+const STOP = {}; for (const s of PJ.stops) STOP[s.deck] = s;
 const sc = (d) => d.querySelector('.scroller');
 const prog = (d) => { const s = sc(d), h = s.scrollHeight - s.clientHeight; return h > 0 ? clamp(s.scrollTop / h, 0, 1) : 0; };
 const setProg = (d, p) => { const s = sc(d); s.scrollTop = p * (s.scrollHeight - s.clientHeight); };
@@ -82,31 +82,34 @@ const GL = {
   mice: svg(`<circle cx="7" cy="4.5" r="1.7" fill="${ITC}"/><circle cx="9.5" cy="7.5" r="1.7" fill="${ITC}"/><circle cx="6.5" cy="9.5" r="1.7" fill="${ITC}"/><path d="M2.5 13h19" stroke="${CDC}" stroke-width="1.3" stroke-dasharray="2 2"/><circle cx="15.5" cy="17" r="1.7" fill="${PTC}"/><circle cx="18" cy="19.5" r="1.7" fill="${PTC}"/><circle cx="14.5" cy="20.5" r="1.7" fill="${PTC}"/>`),
   cd: svg(`<rect x="2" y="2.5" width="8" height="6" rx="1.5" fill="none" stroke="${FLC}" stroke-width="1.5"/><rect x="14" y="15.5" width="8" height="6" rx="1.5" fill="none" stroke="${S1C}" stroke-width="1.5"/><path d="M8 9.5l6 5" stroke="${CDC}" stroke-width="2" stroke-dasharray="2.4 2" stroke-linecap="round"/>`),
 };
-// what each deck ends on: the question that opens the next one, where its arrow sits, and the finding it leaves in the tray
+// each stop ends on a question that opens the next one (where it lands on the screen changes), and leaves a glyph in the tray
 const META = {
-  'dive': { q: 'What happens in its brain when it eats?', pos: 'a', g: 'field', lab: 'One field, two areas' },
-  'trial': { q: 'Why would the brain quiet touch it makes itself?', pos: 'b', g: 'trial', lab: 'Each bite: FLMo climbs, S1Oro stays flat' },
-  'ch-question': { q: 'So which touch neurons go quiet?', pos: 'c', g: 'minus', lab: 'Expected touch, subtracted' },
-  'ch-s1oro': { q: 'And motor cortex, meanwhile?', pos: 'd', g: 's1pt', lab: 'S1Oro PT fall and stay down' },
-  'ch-flmo': { q: 'Does every mouse show it?', pos: 'e', g: 'flit', lab: 'FLMo IT rise and stay up' },
-  'ch-mice': { q: 'What could connect them?', pos: 'f', g: 'mice', lab: 'Every mouse: no overlap' },
-  'ch-circuit': { q: 'How will we test it?', pos: 'g', g: 'cd', lab: 'A candidate corollary discharge' },
+  'ch-question': { q: 'So what does the mouse actually do?', v: 'v-cl', g: 'minus', lab: 'Expected touch, subtracted' },
+  'trial': { q: 'Where are these neurons?', v: 'v-tr', g: 'trial', lab: 'Each bite: FLMo climbs, S1Oro stays flat' },
+  'dive': { q: 'Which touch neurons go quiet?', v: 'v-bl', g: 'field', lab: 'Every field in this mouse' },
+  'ch-s1oro': { q: 'And motor cortex, meanwhile?', v: 'v-c', g: 's1pt', lab: 'S1Oro PT fall and stay down' },
+  'ch-flmo': { q: 'Does every mouse show it?', v: 'v-br', g: 'flit', lab: 'FLMo IT rise and stay up' },
+  'ch-mice': { q: 'What could link them?', v: 'v-tl', g: 'mice', lab: 'Every mouse: no overlap' },
+  'ch-circuit': { q: 'How will we test it?', v: 'v-cr', g: 'cd', lab: 'A candidate corollary discharge' },
 };
-const NAME = { 'dive': 'the opening', 'trial': 'one trial', 'ch-question': 'the question', 'ch-s1oro': 'S1Oro', 'ch-flmo': 'FLMo', 'ch-mice': 'every mouse', 'ch-circuit': 'the take-home', 'reference': 'the numbers' };
 
-const nextBtn = $('#nextbtn'), prevBtn = $('#prevbtn'), tray = $('#tray'), fly = $('#fly');
+const prevBtn = $('#prevbtn'), tray = $('#tray'), fly = $('#fly'), stopb = $('#stopb');
 const segs = $('.segs'); segs.innerHTML = ids.map(() => '<i><b></b></i>').join(''); const segB = $$('.segs b');
-let cur = 0, busy = false, nextFor = null, seen = new Set();
+let cur = 0, busy = false, askFor = null, seen = new Set();
 decks[0].classList.add('on');
+function updateStop() {
+  const s = STOP[decks[cur].id]; if (!s) return;
+  stopb.querySelector('.sl').textContent = s.stop; stopb.querySelector('.st').textContent = s.title;
+}
 
 function deckUpdate(d, now) {
   const p = prog(d), id = d.id;
   if (id === 'dive') {
     const tl = ((now / 1000) % 8) - 2.5; frameNo++;
-    if (p < 0.34) { painter.paint(fctx, tl, { size: 512, feather: true }); }
+    if (p < 0.34) painter.paint(fctx, tl, { size: 512, feather: true });
     if (dive && p > 0.1 && p < 0.9) for (const f of surf) { if (f.size < 512 && frameNo % 2) continue; f.painter.paint(f.ctx, tl, { size: f.size, base: 0, blend: 'source-over', feather: 'round', gain: 1 / 30, floor: 0.5 }); dive.touch(f.idx); }
     if (dive) hud(p, dive.render(p, now)); else { hud(p, null); flatView(p); }
-    return true;                                     // the field keeps animating
+    return true;
   }
   if (id === 'trial') trialView.update(p);
   else if (chapters[id]) chapters[id].update(p);
@@ -121,9 +124,9 @@ function frame(now) {
   if (busy) again = true;
   const p = prog(d);
   segB.forEach((b, i) => { b.style.width = (i < cur ? 100 : i === cur ? p * 100 : 0) + '%'; });
-  if (!busy && META[d.id] && p > 0.965) showNext(d); else if (nextFor && (busy || p < 0.94)) hideNext();
+  if (!busy && META[d.id] && p > 0.965) showAsk(d); else if (askFor && (busy || p < 0.93)) hideAsk();
   const showPrev = !busy && cur > 0 && p < 0.015;
-  if (showPrev !== !prevBtn.hidden) { prevBtn.hidden = !showPrev; if (showPrev) prevBtn.querySelector('span').textContent = 'Back to ' + NAME[ids[cur - 1]]; }
+  if (showPrev !== !prevBtn.hidden) { prevBtn.hidden = !showPrev; if (showPrev) { const s = STOP[ids[cur - 1]]; prevBtn.querySelector('span').textContent = 'Back to ' + (s ? s.stop + ' · ' + s.title : 'the start'); } }
   if (d.id === 'ch-circuit') circuitAssembly(p);
   if (again && !document.hidden) raf = requestAnimationFrame(frame);
 }
@@ -132,27 +135,31 @@ for (const d of decks) sc(d).addEventListener('scroll', kick, { passive: true })
 addEventListener('resize', () => { dive && dive.resize(); trialView.layout(); kick(); });
 document.addEventListener('visibilitychange', kick);
 
-// ------------------------------------------------------------------------------------------------- the question arrow
-function showNext(d) {
-  if (nextFor === d.id) return;
-  nextFor = d.id; const m = META[d.id]; document.documentElement.classList.add('endnext');
-  nextBtn.querySelector('.q').textContent = m.q;
-  nextBtn.className = 'next show pos-' + m.pos; nextBtn.hidden = false;
-  const off = { a: [40, 0], b: [0, 40], c: [40, 0], d: [-40, 0], e: [0, -40], f: [40, 0], g: [0, 40] }[m.pos] || [0, 30];
-  nextBtn.querySelector('.nin').animate([{ transform: `translate(${off[0]}px,${off[1]}px) scale(.92)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
-    { duration: 650, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'both' });
+// ------------------------------------------------------------------------------------------------- the question, full screen
+const ask = $('#ask'), askQ = $('#ask .askq'), askNL = $('#ask .nl'), askNT = $('#ask .nt');
+function showAsk(d) {
+  if (askFor === d.id) return; askFor = d.id;
+  const m = META[d.id], nx = STOP[ids[cur + 1]] || { stop: '', title: '' };
+  askQ.innerHTML = m.q.split(' ').map((w) => `<span class="w">${w}</span>`).join(' ');
+  askNL.textContent = nx.stop; askNT.textContent = 'Next on the poster · ' + nx.title;
+  ask.className = 'ask ' + m.v; ask.hidden = false;
+  const gx = m.v[3] === 'l' ? '28%' : m.v[3] === 'r' ? '72%' : '50%', gy = m.v[2] === 't' ? '28%' : m.v[2] === 'b' ? '72%' : '50%';
+  ask.style.setProperty('--gx', gx); ask.style.setProperty('--gy', gy);
+  ask.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, fill: 'both' });
+  [...askQ.querySelectorAll('.w')].forEach((w, k) => w.animate([{ opacity: 0, transform: 'translateY(.55em)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: 160 + k * 75, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'both' }));
+  askNL.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.18)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 640, delay: 80, fill: 'both' });
+  $('#ask .askgo').animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, delay: 260 + m.q.split(' ').length * 75, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'both' });
+  document.documentElement.classList.add('asking');
   if (!seen.has(d.id)) { seen.add(d.id); recap(d, m); }
 }
-function hideNext() { nextFor = null; nextBtn.classList.remove('show'); nextBtn.hidden = true; document.documentElement.classList.remove('endnext'); }
-nextBtn.addEventListener('click', () => {
-  const r = nextBtn.querySelector('.arw').getBoundingClientRect();
-  go(cur + 1, { from: { x: r.left + r.width / 2, y: r.top + r.height / 2 } });
-});
-prevBtn.addEventListener('click', () => go(cur - 1, { p: 1, back: true }));
-addEventListener('keydown', (e) => {
-  if (e.target.closest && e.target.closest('input,textarea')) return;
-  if ((e.key === 'ArrowRight' || e.key === 'Enter') && !nextBtn.hidden && !document.querySelector('.map:not([hidden])')) { e.preventDefault(); nextBtn.click(); }
-});
+function hideAsk() { if (!askFor) return; askFor = null; ask.hidden = true; document.documentElement.classList.remove('asking'); }
+ask.addEventListener('click', () => go(cur + 1));
+ask.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(cur + 1); } });
+// scrolling up on the question takes you back into the deck
+ask.addEventListener('wheel', (e) => { if (e.deltaY < 0) sc(decks[cur]).scrollTop += e.deltaY; }, { passive: true });
+{ let y0 = null; ask.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+  ask.addEventListener('touchmove', (e) => { if (y0 == null) return; const dy = e.touches[0].clientY - y0; if (dy > 24) { sc(decks[cur]).scrollTop -= dy * 2; y0 = null; } }, { passive: true }); }
+addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' && !ask.hidden) { e.preventDefault(); go(cur + 1); } });
 
 // ------------------------------------------------------------------------------------------------- the recap tray
 function anchorOf(d) {
@@ -162,72 +169,91 @@ function anchorOf(d) {
 }
 function addTrayGlyph(id, m) {
   const b = document.createElement('button'); b.className = 'tg new'; b.type = 'button'; b.dataset.deck = id; b.title = m.lab; b.setAttribute('aria-label', m.lab + ' (go back to it)');
-  b.innerHTML = GL[m.g]; b.addEventListener('click', () => go(ids.indexOf(id), { p: 1, back: ids.indexOf(id) < cur }));
-  const order = Object.keys(META); const after = [...tray.children].find((x) => order.indexOf(x.dataset.deck) > order.indexOf(id));
+  b.innerHTML = GL[m.g]; b.addEventListener('click', () => go(ids.indexOf(id), { p: 1 }));
+  const after = [...tray.children].find((x) => ids.indexOf(x.dataset.deck) > ids.indexOf(id));
   tray.insertBefore(b, after || null); setTimeout(() => b.classList.remove('new'), 1600); return b;
 }
-function flyTo(svgHTML, label, from, toRect, { dur = 1000, keep = false, done } = {}) {
+function flyTo(svgHTML, label, from, toRect, { dur = 1000, done } = {}) {
   const g = document.createElement('div'); g.className = 'fg'; g.innerHTML = svgHTML; fly.appendChild(g);
   const t = document.createElement('div'); t.className = 'fl2'; t.textContent = label; if (label) fly.appendChild(t);
   const tx = toRect.left + toRect.width / 2 - 17, ty = toRect.top + toRect.height / 2 - 17, fx = from.x - 17, fy = from.y - 17;
-  const mx = (fx + tx) / 2 + (tx > fx ? -60 : 60), my = Math.min(fy, ty) - 80;      // a short arc
+  const mx = (fx + tx) / 2 + (tx > fx ? -60 : 60), my = Math.min(fy, ty) - 80;
   const a = g.animate([
-    { transform: `translate(${fx}px,${fy}px) scale(2.4)`, opacity: 0 },
-    { transform: `translate(${fx}px,${fy}px) scale(2.1)`, opacity: 1, offset: 0.18 },
-    { transform: `translate(${mx}px,${my}px) scale(1.5)`, opacity: 1, offset: 0.6 },
-    { transform: `translate(${tx}px,${ty}px) scale(1)`, opacity: 1 }], { duration: dur, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards' });
+    { transform: `translate(${fx}px,${fy}px) scale(2.4)`, opacity: 0 }, { transform: `translate(${fx}px,${fy}px) scale(2.1)`, opacity: 1, offset: 0.18 },
+    { transform: `translate(${mx}px,${my}px) scale(1.5)`, opacity: 1, offset: 0.6 }, { transform: `translate(${tx}px,${ty}px) scale(1)`, opacity: 1 }], { duration: dur, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards' });
   if (label) t.animate([{ transform: `translate(${fx - 10}px,${fy + 34}px)`, opacity: 0 }, { transform: `translate(${fx - 10}px,${fy + 30}px)`, opacity: 1, offset: 0.2 },
     { transform: `translate(${fx - 10}px,${fy + 26}px)`, opacity: 1, offset: 0.55 }, { transform: `translate(${fx - 10}px,${fy + 20}px)`, opacity: 0 }], { duration: dur * 1.2, fill: 'forwards' });
-  a.finished.then(() => { done && done(); if (!keep) { g.remove(); t.remove(); } }).catch(() => { g.remove(); t.remove(); });
-  return g;
+  a.finished.then(() => { done && done(); g.remove(); t.remove(); }).catch(() => { g.remove(); t.remove(); });
 }
 function recap(d, m) {
-  const from = anchorOf(d);
-  // a placeholder slot first, so the glyph has somewhere to land
-  const slot = addTrayGlyph(d.id, m); slot.style.visibility = 'hidden';
+  const from = anchorOf(d), slot = addTrayGlyph(d.id, m); slot.style.visibility = 'hidden';
   requestAnimationFrame(() => flyTo(GL[m.g], m.lab, from, slot.getBoundingClientRect(), { dur: 1100, done: () => { slot.style.visibility = ''; slot.classList.add('new'); setTimeout(() => slot.classList.remove('new'), 1400); } }));
 }
-// the take-home: the two findings collected earlier fly into their places in the circuit
 let assembled = false;
 function circuitAssembly(p) {
   if (p < 0.24) { assembled = false; return; }
   if (assembled || p > 0.5) return; assembled = true;
   const ch = chapters['ch-circuit']; if (!ch || !ch.slots) return; const S = ch.slots();
-  for (const [g, key] of [['flit', 'it'], ['s1pt', 'pt']]) {
-    const src = tray.querySelector(`.tg[data-deck="${g === 'flit' ? 'ch-flmo' : 'ch-s1oro'}"]`); if (!src) continue;
+  for (const [g, key, deck] of [['flit', 'it', 'ch-flmo'], ['s1pt', 'pt', 'ch-s1oro']]) {
+    const src = tray.querySelector(`.tg[data-deck="${deck}"]`); if (!src) continue;
     const r = src.getBoundingClientRect(), to = S[key];
     flyTo(GL[g], '', { x: r.left + r.width / 2, y: r.top + r.height / 2 }, { left: to.x - 17, top: to.y - 17, width: 34, height: 34 }, { dur: 1050 });
   }
 }
 
-// ------------------------------------------------------------------------------------------------- moving between decks
-function go(i, { from, p = 0, back = false } = {}) {
+// ------------------------------------------------------------------------------------------------- the poster tour between stops
+const tourEl = $('#tour'), tpv = $('#tour .tpv'), tourImg = $('#tour img'), tlab = $('#tour .tlab'), tcap = $('#tour .tcap');
+tpv.style.setProperty('--pw', PJ.w + 'px'); tpv.style.setProperty('--ph', PJ.h + 'px'); tpv.style.setProperty('--ls', '74px');
+tlab.innerHTML = PJ.stops.map((s) => `<b data-s="${s.stop}" style="left:${s.rect[0]}px;top:${s.rect[1]}px;width:${s.rect[2]}px;height:${s.rect[3]}px"></b><i style="left:${s.rect[0]}px;top:${s.rect[1]}px">${s.stop}</i>`).join('');
+let posterP = null;
+const loadPoster = () => posterP || (posterP = loadImage(M + PJ.img).then((im) => { tourImg.src = im.src; return true; }).catch(() => false));
+setTimeout(loadPoster, 1200);
+function view(r, fill) {
+  const vw = innerWidth, vh = innerHeight, s = Math.min(vw / r[2], vh / r[3]) * fill;
+  return `translate(${vw / 2 - s * (r[0] + r[2] / 2)}px,${vh / 2 - s * (r[1] + r[3] / 2)}px) scale(${s})`;
+}
+tourEl.addEventListener('click', () => tourEl.getAnimations({ subtree: true }).forEach((a) => { try { a.finish(); } catch (e) { /* infinite or idle */ } }));
+async function go(i, { p = 0 } = {}) {
   if (busy || i < 0 || i >= decks.length) return;
   if (i === cur) { setProg(decks[i], p); kick(); return; }
-  busy = true; hideNext(); prevBtn.hidden = true; stopPlay();
-  const a = decks[cur], b = decks[i];
-  b.classList.add('on'); setProg(b, p); cur = i; deckUpdate(b, performance.now());
-  const x = from ? from.x : innerWidth / 2, y = from ? from.y : (back ? 0 : innerHeight);
-  const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 20;
-  b.style.zIndex = 3; a.style.zIndex = 2;
-  const ease = 'cubic-bezier(.7,0,.2,1)', dur = 900;
-  let anB;
-  try {
-    anB = b.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${R}px at ${x}px ${y}px)` }], { duration: dur, easing: ease });
-    a.animate([{ transform: 'none', opacity: 1, filter: 'brightness(1)' }, { transform: `scale(${back ? 1.06 : 0.9})`, opacity: 0.2, filter: 'brightness(.6)' }], { duration: dur, easing: ease });
-  } catch (e) { anB = null; }
-  const end = () => {
-    a.classList.remove('on'); a.style.zIndex = b.style.zIndex = ''; busy = false;
-    sc(b).focus({ preventScroll: true }); history.replaceState(null, '', '#' + b.id); kick();
-  };
-  if (anB) anB.finished.then(end).catch(end); else end();
-  kick();
+  busy = true; hideAsk(); prevBtn.hidden = true; stopPlay();
+  const a = decks[cur], b = decks[i], sa = STOP[a.id], sb = STOP[b.id];
+  const ok = await Promise.race([loadPoster(), new Promise((r) => setTimeout(() => r(false), 1500))]);
+  const done = () => { busy = false; sc(b).focus({ preventScroll: true }); history.replaceState(null, '', '#' + b.id); kick(); };
+  if (!ok || !sa || !sb || !tourImg.complete) {                      // no poster yet: a plain cross-fade
+    b.classList.add('on'); setProg(b, p); b.style.zIndex = 3; a.style.zIndex = 2; cur = i; updateStop(); kick();
+    await b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450 }).finished.catch(() => {});
+    a.classList.remove('on'); a.style.zIndex = b.style.zIndex = ''; done(); return;
+  }
+  const full = [0, 0, PJ.w, PJ.h], ease = 'cubic-bezier(.65,0,.25,1)';
+  const T = { fin: 280, out: 720, hold: 560, zin: 720, fout: 320 }, total = T.out + T.hold + T.zin;
+  const hl = tlab.querySelector(`b[data-s="${sb.stop}"]`);
+  tcap.querySelector('b').textContent = sb.stop; tcap.querySelector('span').textContent = sb.title;
+  tpv.style.transform = view(sa.rect, 1.0); tourEl.hidden = false;
+  // 1. the current deck gives way to its own panel on the poster
+  a.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.94)' }], { duration: T.fin, fill: 'forwards' });
+  await tourEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: T.fin, fill: 'forwards' }).finished.catch(() => {});
+  a.classList.remove('on'); a.getAnimations().forEach((x) => x.cancel());
+  b.classList.add('on'); setProg(b, p); cur = i; updateStop(); kick();      // the next deck waits under the poster
+  // 2-4. zoom out to the whole poster, light the next stop, zoom into it
+  const z = tpv.animate([
+    { transform: view(sa.rect, 1.0), offset: 0, easing: ease }, { transform: view(full, 0.94), offset: T.out / total },
+    { transform: view(full, 0.94), offset: (T.out + T.hold) / total, easing: ease }, { transform: view(sb.rect, 1.0), offset: 1 }], { duration: total, fill: 'forwards' });
+  if (hl) hl.animate([{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 0.35, offset: 0.5 }, { opacity: 1, offset: 0.75 }, { opacity: 1 }], { duration: T.hold + T.zin * 0.5, delay: T.out * 0.75, fill: 'forwards' });
+  tcap.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none', offset: 0.25 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: T.hold + T.zin, delay: T.out * 0.6, fill: 'forwards' });
+  await z.finished.catch(() => {});
+  // 5. the next deck rises out of its panel
+  b.animate([{ opacity: 0, transform: 'scale(1.05)' }, { opacity: 1, transform: 'none' }], { duration: T.fout + 120, easing: 'ease-out' });
+  await tourEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: T.fout, fill: 'forwards' }).finished.catch(() => {});
+  tourEl.hidden = true; [tourEl, tpv, tcap, ...tlab.children].forEach((e) => e.getAnimations().forEach((x) => x.cancel()));
+  done();
 }
 window.__decks = {
-  go: (id, p = 0) => { const i = ids.indexOf(id); if (i >= 0) go(i, { p, back: i < cur }); },
-  goEl: (el) => { const d = el.closest('.deck'); const i = ids.indexOf(d.id); const into = () => { const s = sc(d); s.scrollTop = el.offsetTop - 70; }; if (i === cur) { sc(d).scrollTo({ top: el.offsetTop - 70, behavior: 'smooth' }); } else { go(i, { back: i < cur }); setTimeout(into, 950); } },
+  go: (id, p = 0) => { const i = ids.indexOf(id); if (i >= 0) go(i, { p }); },
+  goEl: (el) => { const d = el.closest('.deck'), i = ids.indexOf(d.id); if (i === cur) sc(d).scrollTo({ top: el.offsetTop - 70, behavior: 'smooth' }); else go(i).then(() => { sc(d).scrollTop = el.offsetTop - 70; }); },
+  stops: PJ, current: () => ids[cur],
 };
-$('.top .brand').addEventListener('click', (e) => { e.preventDefault(); window.__decks.go('dive', 0); });
+prevBtn.addEventListener('click', () => go(cur - 1, { p: 1 }));
 
 // ------------------------------------------------------------------------------------------------- trial controls
 const tv = $('#trial');
@@ -262,7 +288,8 @@ if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {
 }
 
 // ------------------------------------------------------------------------------------------------- poster map + copy email
-try { const N = await import('./nav.js?v=7'); N.build(); } catch (e) { console.warn('nav', e); }
+try { const N = await import('./nav.js?v=8'); N.build(); } catch (e) { console.warn('nav', e); }
+stopb.addEventListener('click', () => $('#mapbtn').click());
 const copy = $('#copy');
 if (copy) copy.addEventListener('click', async () => {
   const t = $('#mail').textContent.trim();
@@ -270,7 +297,6 @@ if (copy) copy.addEventListener('click', async () => {
   setTimeout(() => (copy.textContent = 'Copy email'), 2200);
 });
 
-// open the deck named in the address, if any
 { const h = location.hash.slice(1), i = ids.indexOf(h); if (i > 0) { decks[0].classList.remove('on'); decks[i].classList.add('on'); cur = i; } }
-sc(decks[cur]).focus({ preventScroll: true });
+updateStop(); sc(decks[cur]).focus({ preventScroll: true });
 kick();

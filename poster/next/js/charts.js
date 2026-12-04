@@ -10,11 +10,11 @@ const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t
 const lerp = (a, b, t) => a + (b - a) * t;
 
 // --------------------------------------------------------------------------------------------------- chapter shell
-function makeChapter({ id, h, tag, steps }) {
+function makeChapter({ id, h, tag, steps, first = false, intro = '' }) {
   const sec = document.createElement('section'); sec.className = 'deck ch'; sec.id = id;
   sec.innerHTML = `<div class="scroller" tabindex="-1"><div class="spacer" style="--h:${h}"><div class="stage"><canvas class="chc" aria-hidden="true"></canvas><div class="chtext"><p class="tag">${tag}</p>${
-    steps.map((s) => `<div class="step" data-a="${s.a}" data-b="${s.b}"><h3>${s.t}</h3><p>${s.p}</p></div>`).join('')}</div><div class="cue ccue" aria-hidden="true">Scroll<i></i></div></div></div></div>`;
-  document.getElementById('decks').insertBefore(sec, document.getElementById('reference'));
+    steps.map((s) => `<div class="step" data-a="${s.a}" data-b="${s.b}"><h3>${s.t}</h3>${s.p ? `<p>${s.p}</p>` : ''}</div>`).join('')}</div>${intro}<div class="cue ccue" aria-hidden="true">Scroll<i></i></div></div></div></div>`;
+  document.getElementById('decks').insertBefore(sec, document.getElementById(first ? 'trial' : 'reference'));
   const cv = sec.querySelector('canvas'), ctx = cv.getContext('2d'), st = [...sec.querySelectorAll('.step')];
   st.cue = sec.querySelector('.ccue');
   const size = () => { const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); return d; };
@@ -96,15 +96,20 @@ export async function build() {
 
   // ============================================================ Poster 1 A: self-made touch (schematic, as on the poster)
   {
-    const ch = makeChapter({ id: 'ch-question', h: 300, tag: 'Poster 1 · A · the question', steps: [
-      { a: 0, b: 0.30, t: 'Touch the mouse makes itself', p: 'When the hands bring food to the mouth, S1Oro, the mouth&#8209;touch area, receives touch the mouse caused itself.' },
-      { a: 0.30, b: 0.62, t: 'The brain knows it is coming', p: 'The motor command that moves the hands could also send a copy, a <b class="cd">corollary discharge</b>, telling touch cortex what to expect.' },
-      { a: 0.62, b: 1.01, t: 'Expected touch is subtracted', p: 'What is left is the touch the mouse did not cause. Does motor cortex quiet self&#8209;made touch this way? The data below test it, by cell type.' }] });
+    const ch = makeChapter({ id: 'ch-question', h: 330, tag: 'Stop A · the question', first: true, intro: `<div class="intro"><div class="wrap">
+      <p class="eyebrow">Poster · 32nd Annual Neuroscience Poster Session · UTHealth Houston · 5 December 2026</p>
+      <h1>Cortical <span class="cd">corollary discharge</span> circuits for coordinated dexterous movement</h1>
+      <p class="by"><b>Mohanad El&#8209;Sobky</b> &amp; Hemanth Mohan · Mohan Lab, UTHealth Houston</p>
+      <p class="hint">Follow along with the poster: each part here has a red letter there.</p></div></div>`, steps: [
+      { a: 0.16, b: 0.42, t: 'Its own hands bring food to its mouth' },
+      { a: 0.42, b: 0.68, t: 'The brain may send a copy: a <b class="cd">corollary discharge</b>' },
+      { a: 0.68, b: 1.01, t: 'Expected touch is subtracted' }] });
     const g = (x, m, s) => Math.exp(-0.5 * ((x - m) / s) ** 2);
     out.push({ el: ch.sec, update(p) {
-      steps(ch.st, p); const { ctx, cv } = ch, d = ch.dpr, W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H);
+      steps(ch.st, p); const it0 = ch.sec.querySelector('.intro'); if (it0) { it0.style.opacity = 1 - ss(0.07, 0.15, p); it0.style.transform = `translateY(${-24 * ss(0.06, 0.15, p)}px)`; }
+      const { ctx, cv } = ch, d = ch.dpr, W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H);
       const B = plotBox(W, H, d), panelW = B.w / 3.4, gapW = (B.w - 3 * panelW) / 2, top = B.y + B.h * 0.18, bh = B.h * 0.6;
-      const q1 = ss(0.04, 0.26, p), q2 = ss(0.32, 0.56, p), q3 = ss(0.64, 0.9, p);
+      const q1 = ss(0.18, 0.36, p), q2 = ss(0.44, 0.62, p), q3 = ss(0.70, 0.9, p); if (p < 0.12) return;
       const panels = [['touch arriving', C.s1, (x) => g(x, 0.5, 0.11), q1, '+'], ['expected touch (copy of the command)', C.cd, (x) => 0.86 * g(x, 0.5, 0.12), q2, '−'], ['what is left', C.s1, (x) => g(x, 0.5, 0.11) - 0.86 * g(x, 0.5, 0.12) * q3 + 0 * x, q3, '=']];
       panels.forEach(([lab, col, f, q, op], i) => {
         const x0 = B.x + i * (panelW + gapW), y0 = top + bh;
@@ -127,12 +132,12 @@ export async function build() {
   // ============================================================ Poster 2: S1Oro, one neuron -> all -> IT vs PT -> every neuron
   {
     const g1 = D.g1, it = G.s1oro_IT, pt = G.s1oro_PT;
-    const ch = makeChapter({ id: 'ch-s1oro', h: 900, tag: 'Poster 2 · F G I · S1Oro', steps: [
-      { a: 0, b: 0.14, t: 'One neuron in S1Oro', p: `An IT neuron in one S1Oro field of ${it.n} IT neurons (each dot is a neuron).` },
-      { a: 0.14, b: 0.34, t: 'Trial after trial', p: `Its activity on each of ${g1.n} trials, lined up on the moment the hands lift (red). It fires as food reaches the mouth, then quiets.` },
-      { a: 0.34, b: 0.56, t: `All ${it.n} neurons`, p: 'Each row is now one neuron&rsquo;s average, ordered by when it peaks. Together: a peak as food reaches the mouth, then back to baseline.' },
-      { a: 0.56, b: 0.80, t: '<span class="it">IT</span> vs <span class="pt">PT</span>', p: `The same window for ${pt.n} PT neurons in another S1Oro session. After the hands lift, <b class="pt">PT neurons fall below baseline and stay down</b>; IT neurons stay near it.` },
-      { a: 0.80, b: 1.01, t: 'Every neuron is a dot', p: `Each neuron&rsquo;s level 0.5&ndash;4&nbsp;s after hand lift. Median: IT ${it.median > 0 ? '+' : '−'}${Math.abs(it.median).toFixed(2)}%, PT −${Math.abs(pt.median).toFixed(2)}% (one session each; across mice below).` }] });
+    const ch = makeChapter({ id: 'ch-s1oro', h: 760, tag: 'Stop D · S1Oro', steps: [
+      { a: 0, b: 0.14, t: 'One <span class="s1">S1Oro</span> neuron' },
+      { a: 0.14, b: 0.34, t: 'Trial after trial, it fires as food reaches the mouth' },
+      { a: 0.34, b: 0.56, t: `All ${it.n}: a peak, then back to baseline` },
+      { a: 0.56, b: 0.80, t: '<span class="pt">PT</span> neurons fall and stay down' },
+      { a: 0.80, b: 1.01, t: 'Each dot is one neuron', p: `<span class="it">IT</span> ${it.median > 0 ? '+' : '−'}${Math.abs(it.median).toFixed(2)}% · <span class="pt">PT</span> −${Math.abs(pt.median).toFixed(2)}%` }] });
     const sw = { it: swarm(it.level, 1.2), pt: swarm(pt.level, 1.2) };
     out.push({ el: ch.sec, update(p) {
       steps(ch.st, p); const { ctx, cv } = ch, d = ch.dpr, W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H);
@@ -208,10 +213,10 @@ export async function build() {
   // ============================================================ Poster 3: FLMo, IT vs PT
   {
     const it = G.flmo_IT, pt = G.flmo_PT;
-    const ch = makeChapter({ id: 'ch-flmo', h: 620, tag: 'Poster 3 · J · FLMo', steps: [
-      { a: 0, b: 0.36, t: 'FLMo, the motor side', p: `${it.n} IT neurons and ${pt.n} PT neurons in frontal lateral motor cortex, one session each, lined up on hand lift.` },
-      { a: 0.36, b: 0.70, t: '<span class="it">IT</span> rise and stay up', p: 'After the hands lift, <b class="it">IT neurons rise and stay up</b> while the mouse handles and eats the food. PT neurons dip slightly.' },
-      { a: 0.70, b: 1.01, t: 'Every neuron is a dot', p: `Each neuron&rsquo;s level 0.5&ndash;4&nbsp;s after hand lift. Median: IT +${it.median.toFixed(2)}%, PT −${Math.abs(pt.median).toFixed(2)}%.` }] });
+    const ch = makeChapter({ id: 'ch-flmo', h: 520, tag: 'Stop E · FLMo', steps: [
+      { a: 0, b: 0.36, t: `<span class="fl">FLMo</span>: ${it.n} IT, ${pt.n} PT neurons` },
+      { a: 0.36, b: 0.70, t: 'After hand lift, <span class="it">IT</span> rise and stay up' },
+      { a: 0.70, b: 1.01, t: 'Each dot is one neuron', p: `<span class="it">IT</span> +${it.median.toFixed(2)}% · <span class="pt">PT</span> −${Math.abs(pt.median).toFixed(2)}%` }] });
     const sw = { it: swarm(it.level, 1.6), pt: swarm(pt.level, 1.6) };
     out.push({ el: ch.sec, update(p) {
       steps(ch.st, p); const { ctx, cv } = ch, d = ch.dpr, W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H);
@@ -253,11 +258,10 @@ export async function build() {
   // ============================================================ Poster 4: every mouse
   {
     const M = D.mice;
-    const ch = makeChapter({ id: 'ch-mice', h: 520, tag: 'Poster 4 · H · every mouse', steps: [
-      { a: 0, b: 0.30, t: 'Now, every mouse', p: `Each dot is one mouse: the median of its neurons, 0.5&ndash;4&nbsp;s after hand lift. <span class="fl">FLMo</span> <b class="it">IT</b>: ${M.flmo_IT.length} mice, ${D.mice_cells.flmo_IT.toLocaleString()} neurons; ${M.flmo_IT.filter((v) => v > 0).length} of ${M.flmo_IT.length} above zero.` },
-      { a: 0.30, b: 0.58, t: '<span class="s1">S1Oro</span> <span class="pt">PT</span> fall', p: `${M.s1oro_PT.length} mice, ${D.mice_cells.s1oro_PT.toLocaleString()} neurons; all ${M.s1oro_PT.length} below zero.` },
-      { a: 0.58, b: 0.82, t: 'No overlap', p: 'Every FLMo IT mouse sits above every S1Oro PT mouse: exact two&#8209;sided Mann&ndash;Whitney U&nbsp;=&nbsp;24, p&nbsp;=&nbsp;0.012 (8 vs 3 mice), the most extreme result these group sizes allow.' },
-      { a: 0.82, b: 1.01, t: 'The other two groups', p: `FLMo PT: ${M.flmo_PT.length} of ${M.flmo_PT.length} mice slightly below zero. S1Oro IT: near zero (${M.s1oro_IT.filter((v) => v < 0).length} of ${M.s1oro_IT.length} slightly below).` }] });
+    const ch = makeChapter({ id: 'ch-mice', h: 440, tag: 'Stop F · every mouse', steps: [
+      { a: 0, b: 0.30, t: `<span class="fl">FLMo</span> <span class="it">IT</span>: ${M.flmo_IT.filter((v) => v > 0).length} of ${M.flmo_IT.length} mice up` },
+      { a: 0.30, b: 0.58, t: `<span class="s1">S1Oro</span> <span class="pt">PT</span>: ${M.s1oro_PT.filter((v) => v < 0).length} of ${M.s1oro_PT.length} mice down` },
+      { a: 0.58, b: 1.01, t: 'No overlap', p: 'U = 24, p = 0.012 (8 vs 3 mice)' }] });
     const order = [['flmo_IT', 'FLMo IT', C.it], ['s1oro_PT', 'S1Oro PT', C.pt], ['flmo_PT', 'FLMo PT', C.pt], ['s1oro_IT', 'S1Oro IT', C.it]];
     const med = (a) => { const s = [...a].sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
     out.push({ el: ch.sec, update(p) {
@@ -290,10 +294,10 @@ export async function build() {
   // ============================================================ Poster 4: the take-home circuit
   {
     const a = G.flmo_IT, b = G.s1oro_PT;
-    const ch = makeChapter({ id: 'ch-circuit', h: 460, tag: 'Poster 4 · take-home', steps: [
-      { a: 0, b: 0.34, t: 'Two signals, mirror images', p: 'The two group averages from the example sessions, on one time axis: <span class="fl">FLMo</span> <b class="it">IT</b> rises after the hands lift; <span class="s1">S1Oro</span> <b class="pt">PT</b> falls.' },
-      { a: 0.34, b: 0.70, t: 'A candidate corollary discharge', p: 'If FLMo IT neurons send a copy of the motor command to S1Oro, it could turn down S1Oro PT output while the mouse feeds itself: <b class="cd">proposed</b>, not yet shown.' },
-      { a: 0.70, b: 1.01, t: 'The take&#8209;home', p: '<b>After the hands lift food to the mouth, FLMo IT activity rises while S1Oro PT activity falls.</b> Next, the experiments that test the link.' }] });
+    const ch = makeChapter({ id: 'ch-circuit', h: 420, tag: 'Stop G · take-home', steps: [
+      { a: 0, b: 0.34, t: 'Mirror images after hand lift' },
+      { a: 0.34, b: 0.70, t: 'Is it a <b class="cd">corollary discharge</b>?' },
+      { a: 0.70, b: 1.01, t: '<span class="fl">FLMo</span> <span class="it">IT</span> up, <span class="s1">S1Oro</span> <span class="pt">PT</span> down' }] });
     out.push({ el: ch.sec, update(p) {
       steps(ch.st, p); const { ctx, cv } = ch, d = ch.dpr, W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H);
       const B = plotBox(W, H, d), q1 = ss(0.02, 0.28, p), q2 = ss(0.36, 0.62, p);
