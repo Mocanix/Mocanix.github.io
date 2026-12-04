@@ -132,7 +132,9 @@ function cementGeometry(win) {
     const uz = z < HC.z ? (z - HC.z) / 11.5 : (z - HC.z) / 9.5, D = headDims(z), ux = (x - HC.x) / D.wx;
     const r2 = 1 - ux * ux - uz * uz, inside = r2 > 0.0;
     const sk = skullY(x, z), wd = ss(0.40, 0.62, Math.sqrt(Math.max(0, r2)));   // dorsal part of the head only
-    const plate = lerp(lerp(-0.03, 0.14, ss(1.36, 1.62, rw)), HB0 + 0.45, ss(2.3, 5.2, rr));
+    const near = Math.max(1 - ss(0.4, 2.6, Math.abs(z - ZC) - 1.6), (1 - ss(-1.2, 1.4, x - XM + 1.2)) * (1 - ss(0.2, 2.2, rr - 5.6)));
+    const thin = lerp(lerp(-0.03, 0.14, ss(1.36, 1.62, rw)), sk + 0.5, ss(1.7, 3.4, rw));
+    const plate = lerp(thin, Math.max(thin, HB0 + 0.45), near);
     const barOut = Math.max(Math.abs(z - ZC) - 1.7, Math.abs(x - XM) - 9.2);
     const dOut = Math.min(rr - ro, barOut);
     const w = wd * (1 - ss(0, 1.4, dOut));
@@ -193,15 +195,15 @@ export async function createDive({ canvas, fieldCanvas, win, windowImg, cellCoun
     g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
     g.setIndex([0, 2, 1, 0, 3, 2]); g.computeVertexNormals(); return g;
   };
-  const fieldDeep = new THREE.Mesh(quad(win.field, FIELD_Y), new THREE.MeshBasicMaterial({ map: fieldTex, toneMapped: false, transparent: true }));
-  const fieldTop = new THREE.Mesh(quad(win.field, 0.004), new THREE.MeshBasicMaterial({ map: fieldTex, toneMapped: false, transparent: true, opacity: 0, depthWrite: false }));
+  const fieldDeep = new THREE.Mesh(quad(win.field, FIELD_Y), new THREE.MeshBasicMaterial({ map: fieldTex, toneMapped: false, transparent: true, fog: false }));
+  const fieldTop = new THREE.Mesh(quad(win.field, 0.004), new THREE.MeshBasicMaterial({ map: fieldTex, toneMapped: false, transparent: true, opacity: 0, depthWrite: false, fog: false }));
   scene.add(fieldDeep, fieldTop);
   const fc = win.field.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]);
 
   // --- the brain surface: this mouse's window photo, at its measured size
   const wtex = new THREE.Texture(windowImg); wtex.colorSpace = THREE.SRGBColorSpace; wtex.anisotropy = 8; wtex.needsUpdate = true;
   const P = win.pic, surf = new THREE.Mesh(new THREE.PlaneGeometry(P.right - P.left, P.bottom - P.top),
-    new THREE.MeshBasicMaterial({ map: wtex, transparent: true, toneMapped: false, opacity: 0, depthWrite: false, color: 0xd9dde3 }));
+    new THREE.MeshBasicMaterial({ map: wtex, transparent: true, toneMapped: false, opacity: 0, depthWrite: false, color: 0xd9dde3, fog: false }));
   surf.rotation.x = -Math.PI / 2; surf.position.set((P.left + P.right) / 2, 0, (P.top + P.bottom) / 2); scene.add(surf);
 
   // areas Mo drew from intrinsic imaging, and the field's square
@@ -209,10 +211,10 @@ export async function createDive({ canvas, fieldCanvas, win, windowImg, cellCoun
   const outlines = {};
   for (const k of ['flmo', 'oro', 'fl']) {
     if (!win.polys[k]) continue;
-    const m = new THREE.Mesh(ribbon(win.polys[k], 0.035, 0.012), new THREE.MeshBasicMaterial({ color: areaCol[k], transparent: true, opacity: 0, toneMapped: false, depthWrite: false }));
+    const m = new THREE.Mesh(ribbon(win.polys[k], 0.035, 0.012), new THREE.MeshBasicMaterial({ color: areaCol[k], transparent: true, opacity: 0, toneMapped: false, depthWrite: false, fog: false }));
     outlines[k] = m; scene.add(m);
   }
-  const sq = new THREE.Mesh(ribbon(win.field, 0.022, 0.014), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, toneMapped: false, depthWrite: false }));
+  const sq = new THREE.Mesh(ribbon(win.field, 0.022, 0.014), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, fog: false }));
   scene.add(sq);
 
   // --- glass window (measured ellipse), rim highlight
@@ -221,61 +223,90 @@ export async function createDive({ canvas, fieldCanvas, win, windowImg, cellCoun
   const rimG = new THREE.Mesh(new THREE.TorusGeometry(1, 0.012, 8, 160), new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.2, roughness: 0.1, transparent: true, opacity: 0.0, envMapIntensity: 2.5 }));
   rimG.rotation.x = Math.PI / 2; const rimW = new THREE.Group(); rimW.add(rimG); rimW.scale.set(A, 1, B); rimW.rotation.y = th; rimW.position.y = 0.17; scene.add(rimW);
 
-  // --- head, cement, headbar
+  // --- the mouse head in the clamps (Mo 19:58: "just re render the headbar in the clamps ... and a mouse head render ... the
+  // scalp ... some ears and fur and a nose"). Illustration: the head is shaped by hand (no skull scan exists in TRACE); the
+  // headbar outline is from its machinist drawing; the window, field and areas above are real.
   const rig = new THREE.Group(); scene.add(rig);
-  const head = shadow(new THREE.Mesh(headGeometry(), M.fur)); rig.add(head);
+  const FURTEX = (() => {
+    const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+    const id = x.createImageData(N, N), d = id.data;
+    for (let i = 0; i < N * N; i++) { d[i * 4 + 3] = 255; }
+    for (let i = 0; i < N * N * 0.6; i++) { const q = (Math.random() * N * N) | 0, v = (70 + Math.random() * 185) | 0; d[q * 4] = d[q * 4 + 1] = d[q * 4 + 2] = v; }
+    x.putImageData(id, 0, 0);
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1.5, 0.8);
+    t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.NearestFilter; return t;
+  })();
+  const root = new THREE.Color(0x141110), tip = new THREE.Color(0x3d3633);
+  function fur(geo, parent, layers = 12, L = 0.6, rep = [1.5, 0.8]) {
+    const tex = FURTEX.clone(); tex.repeat.set(rep[0], rep[1]); tex.needsUpdate = true;
+    for (let i = 1; i <= layers; i++) {
+      const h = i / layers;
+      const m = new THREE.MeshStandardMaterial({ color: root.clone().lerp(tip, Math.pow(h, 1.3) * 0.9), roughness: 0.82, alphaMap: tex, alphaTest: 0.2 + h * 0.72 });
+      m.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          transformed += normalize(objectNormal) * ${(h * L).toFixed(4)} + vec3(0.0, -0.2, 0.6) * ${(h * h * L * 0.75).toFixed(4)};`);
+      };
+      const sh = new THREE.Mesh(geo, m); sh.receiveShadow = true; sh.renderOrder = 2 + i; parent.add(sh);
+    }
+  }
+  const furBase = new THREE.MeshStandardMaterial({ color: root, roughness: 0.92 });
+  const headGeo = headGeometry();
+  const head = shadow(new THREE.Mesh(headGeo, furBase)); rig.add(head); fur(headGeo, rig);
+  const neckGeo = new THREE.SphereGeometry(1, 80, 56);
+  { const q = neckGeo.attributes.position; for (let i = 0; i < q.count; i++) q.setXYZ(i, XM + q.getX(i) * 7.0, -8.4 + q.getY(i) * 6.0, 13.5 + q.getZ(i) * 11.5); neckGeo.computeVertexNormals(); }
+  rig.add(shadow(new THREE.Mesh(neckGeo, furBase))); fur(neckGeo, rig, 12, 0.6, [1.6, 0.9]);
   const cement = shadow(new THREE.Mesh(cementGeometry(win), M.cement)); rig.add(cement);
   for (const g of headbarGeometry()) rig.add(shadow(new THREE.Mesh(g, M.steel)));
-  // eyes, nose, ears, whiskers
+  const earOut = new THREE.MeshStandardMaterial({ color: 0x4a4143, roughness: 0.72 });
+  const earIn = new THREE.MeshStandardMaterial({ color: 0xd9a3a2, roughness: 0.5, emissive: 0x3a1614, emissiveIntensity: 0.6, side: THREE.BackSide });
+  const lid = new THREE.MeshStandardMaterial({ color: 0x1b1716, roughness: 0.8 });
   for (const sgn of [-1, 1]) {
-    const e = headPoint(sgn * 0.80, 0.30, -0.42); const n = new THREE.Vector3(sgn * 1, 0.3, -0.3).normalize();
-    const eye = shadow(new THREE.Mesh(new THREE.SphereGeometry(1.32, 32, 24), M.eye)); eye.position.copy(e).addScaledVector(n, -0.78); eye.scale.set(0.85, 1, 1.1); rig.add(eye);
-    const pad = shadow(new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), M.fur)); pad.scale.set(1.05, 1.0, 1.9);
-    pad.position.copy(headPoint(sgn * 0.6, -0.2, -0.8)).add(new THREE.Vector3(-sgn * 0.55, 0, 0)); rig.add(pad);
-    const ear = new THREE.Group(); const cap = new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI * 0.42);
-    const eo = shadow(new THREE.Mesh(cap, M.fur)), ei = new THREE.Mesh(cap, M.earIn); ei.scale.setScalar(0.985); ear.add(eo, ei);
-    ear.scale.set(4.3, 4.9, 1.25); ear.position.copy(headPoint(sgn * 0.72, 0.6, 0.42)).add(new THREE.Vector3(sgn * 1.2, 2.8, 0.4));
-    ear.rotation.set(-0.15, sgn * 1.05, sgn * 0.25); rig.add(ear);
+    // eye, set into the side of the head, with a dark lid rim
+    const e = headPoint(sgn * 0.80, 0.30, -0.42), n = new THREE.Vector3(sgn, 0.32, -0.34).normalize();
+    const eye = shadow(new THREE.Mesh(new THREE.SphereGeometry(1.36, 40, 28), M.eye)); eye.position.copy(e).addScaledVector(n, -0.55); eye.scale.set(0.9, 1, 1.12); rig.add(eye);
+    const rimE = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.26, 12, 40), lid); rimE.position.copy(e).addScaledVector(n, 0.12); rimE.lookAt(rimE.position.clone().add(n)); rimE.scale.set(0.95, 1.15, 1); rig.add(rimE);
+    // whisker pad, furred
+    const pg = new THREE.SphereGeometry(1, 40, 28), pad = new THREE.Group(); pad.add(shadow(new THREE.Mesh(pg, furBase))); fur(pg, pad, 10, 0.5, [0.6, 0.4]);
+    pad.scale.set(1.1, 1.05, 2.0); pad.position.copy(headPoint(sgn * 0.6, -0.22, -0.8)).add(new THREE.Vector3(-sgn * 0.6, 0.05, 0)); rig.add(pad);
+    // ear: a thin rounded cup, pink inside
+    const bowl = new THREE.RingGeometry(0.001, 1, 72, 14);
+    {
+      const q = bowl.attributes.position, col = [], cIn = new THREE.Color(0xd99c9b), cMid = new THREE.Color(0xb88485), cRim = new THREE.Color(0x4a3d3e);
+      for (let k = 0; k < q.count; k++) {
+        const x = q.getX(k), y = q.getY(k), r = Math.hypot(x, y);
+        q.setZ(k, -0.55 * (1 - r * r) + 0.12 * y * y);                  // a cupped bowl, curling a little at top and bottom
+        const c = cIn.clone().lerp(cMid, ss(0.2, 0.7, r)).lerp(cRim, ss(0.78, 1.0, r)); col.push(c.r, c.g, c.b);
+      }
+      bowl.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); bowl.computeVertexNormals();
+    }
+    const ear = new THREE.Group(), ei = new THREE.Mesh(bowl, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, emissive: 0x2a0f0e, emissiveIntensity: 0.5, side: THREE.FrontSide }));
+    const eo = shadow(new THREE.Mesh(bowl, new THREE.MeshStandardMaterial({ color: 0x2f292a, roughness: 0.78, side: THREE.BackSide })));
+    const rimEar = new THREE.Mesh(new THREE.TorusGeometry(1, 0.045, 8, 72), new THREE.MeshStandardMaterial({ color: 0x3a3132, roughness: 0.7 }));
+    ear.add(ei, eo, rimEar); ear.scale.set(2.35, 2.95, 2.35);
+    const base = headPoint(sgn * 0.66, 0.66, 0.34); ear.position.copy(base).add(new THREE.Vector3(sgn * 1.3, 2.3, 0.4));
+    ear.lookAt(ear.position.clone().add(new THREE.Vector3(sgn * 0.78, 0.22, -0.62))); rig.add(ear);
   }
-  const nose = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 18), M.skin)); nose.position.copy(headPoint(0, 0.15, -1)).add(new THREE.Vector3(0, 0, -0.15)); rig.add(nose);
+  const nose = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.66, 28, 20), M.skin)); nose.position.copy(headPoint(0, 0.12, -1)).add(new THREE.Vector3(0, -0.05, -0.2)); nose.scale.set(1.15, 0.9, 0.9); rig.add(nose);
+  for (const sgn of [-1, 1]) { const nn = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), new THREE.MeshStandardMaterial({ color: 0x5a3536, roughness: 0.6 })); nn.position.copy(nose.position).add(new THREE.Vector3(sgn * 0.28, -0.1, -0.5)); rig.add(nn); }
   {
-    const wpos = [], base = (sgn, k) => headPoint(sgn * 0.52, -0.05 - 0.05 * (k % 3), -0.84 + 0.02 * Math.floor(k / 3));
-    for (const sgn of [-1, 1]) for (let k = 0; k < 10; k++) {
-      const b = base(sgn, k), L = 8 + (k % 5) * 2.2, ang = (k % 5 - 2) * 0.22, dn = ((k % 3) - 1) * 0.18;
-      let prev = b; for (let s = 1; s <= 8; s++) {
-        const f = s / 8, q = new THREE.Vector3(b.x + sgn * L * f * Math.cos(ang) * 0.9, b.y + L * f * (dn - 0.12 * f), b.z + L * f * Math.sin(ang) * 0.9 + 1.8 * f * f);
+    const wpos = [];
+    for (const sgn of [-1, 1]) for (let row = 0; row < 3; row++) for (let k = 0; k < 5; k++) {
+      const b = headPoint(sgn * 0.66, -0.12 - row * 0.1, -0.86 + k * 0.035).add(new THREE.Vector3(sgn * 0.5, 0, 0));
+      const L = 10 + k * 2.6 - row * 1.2, ang = (k - 2) * 0.2 + 0.15, dn = (row - 1) * 0.14;
+      let prev = b; for (let sI = 1; sI <= 10; sI++) {
+        const f = sI / 10, q = new THREE.Vector3(b.x + sgn * L * f * Math.cos(ang) * 0.92, b.y + L * f * (dn - 0.16 * f), b.z + L * f * Math.sin(ang) * 0.85 + 2.4 * f * f);
         wpos.push(prev.x, prev.y, prev.z, q.x, q.y, q.z); prev = q;
       }
     }
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wpos, 3));
-    rig.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0xcfd2d8, transparent: true, opacity: 0.32 })));
+    rig.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0xe8e8ea, transparent: true, opacity: 0.42 })));
   }
-  // body in the tube, forelimbs, paws holding the pellet at the mouth
-  const body = shadow(new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), M.fur)); body.scale.set(8.5, 8.0, 21); body.position.set(XM, -10.5, 24); rig.add(body);
-  const neck = shadow(new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), M.fur)); neck.scale.set(6.6, 6.0, 8.5); neck.position.set(XM, -8.0, 9.5); rig.add(neck);
-  const mouth = headPoint(0, -0.62, -0.72);
-  const pellet = shadow(new THREE.Mesh(new THREE.SphereGeometry(1.45, 24, 18), M.pellet)); pellet.position.copy(mouth).add(new THREE.Vector3(0, -1.3, -0.6)); rig.add(pellet);
-  for (const sgn of [-1, 1]) {
-    const shoulder = new THREE.Vector3(XM + sgn * 4.2, -12.5, 8.0), elbow = new THREE.Vector3(XM + sgn * 4.4, -15.0, 1.0);
-    const wrist = pellet.position.clone().add(new THREE.Vector3(sgn * 1.9, -1.0, 0.6));
-    rig.add(shadow(tubeBetween(shoulder, elbow, 1.45, M.fur)), shadow(tubeBetween(elbow, wrist, 1.05, M.fur)));
-    const paw = shadow(new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), M.skin)); paw.scale.set(1.0, 1.25, 1.15); paw.position.copy(wrist).add(new THREE.Vector3(-sgn * 0.5, 0.5, -0.1)); rig.add(paw);
-    for (let k = 0; k < 4; k++) { const toe = new THREE.Mesh(new THREE.SphereGeometry(0.33, 12, 8), M.skin); toe.position.copy(paw.position).add(new THREE.Vector3(-sgn * 0.9, 0.9 - k * 0.55, -0.3 + k * 0.1)); rig.add(toe); }
-  }
-  // tube (Mo's lime print), paw rest bar, tail out the back
-  const tube = shadow(new THREE.Mesh(new THREE.CylinderGeometry(13.5, 13.5, 72, 64, 1, true), M.lime)); tube.rotation.x = Math.PI / 2; tube.position.set(XM, -9.5, 48); rig.add(tube);
-  const lip = shadow(new THREE.Mesh(new THREE.TorusGeometry(13.5, 0.7, 12, 64), M.lime)); lip.position.set(XM, -9.5, 12); rig.add(lip);
-  const tubeBase = shadow(new THREE.Mesh(new THREE.BoxGeometry(24, 4, 70), M.lime)); tubeBase.position.set(XM, -25, 48); rig.add(tubeBase);
-  {
-    const pts = [new THREE.Vector3(XM, -16, 82), new THREE.Vector3(XM + 4, -22, 100), new THREE.Vector3(XM + 18, -27, 112), new THREE.Vector3(XM + 34, -27.5, 104), new THREE.Vector3(XM + 44, -27.5, 88)];
-    rig.add(shadow(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, 0.9, 10), M.tail)));
-  }
-  // bite bars (two-piece vise holding each wedge end), rods, right-angle clamps, posts, breadboard
+  // the bite bars: a two-piece vise squeezing each wedge end of the head bar; short rods out to the clamps
   for (const sgn of [1, -1]) {
-    const xi = XM + sgn * (10.85 - 3.75), xo = XM + sgn * (10.85 + 23.0), mid = (xi + xo) / 2, len = Math.abs(xo - xi);
+    const xi = XM + sgn * (10.85 - 3.75), xo = XM + sgn * (10.85 + 23.0), len = Math.abs(xo - xi);
     const prof = (h0, h1, ch) => {
-      const s = new THREE.Shape([new THREE.Vector2(0, h0 + ch), new THREE.Vector2(ch * 1.6, h0), new THREE.Vector2(len, h0), new THREE.Vector2(len, h1), new THREE.Vector2(ch * 1.6, h1), new THREE.Vector2(0, h1 - ch * 0.4)]);
-      const g = new THREE.ExtrudeGeometry(s, { depth: 12, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.2, bevelSegments: 2 });
+      const sh = new THREE.Shape([new THREE.Vector2(0, h0 + ch), new THREE.Vector2(ch * 1.6, h0), new THREE.Vector2(len, h0), new THREE.Vector2(len, h1), new THREE.Vector2(ch * 1.6, h1), new THREE.Vector2(0, h1 - ch * 0.4)]);
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 12, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.2, bevelSegments: 2 });
       g.translate(0, 0, -6); if (sgn < 0) g.scale(-1, 1, 1); g.translate(xi, 0, ZC); return g;
     };
     rig.add(shadow(new THREE.Mesh(prof(-2.6, HB0, 1.6), M.steel)), shadow(new THREE.Mesh(prof(HB0 + HBT, HB0 + HBT + 2.6, 1.6), M.steel)));
@@ -283,40 +314,8 @@ export async function createDive({ canvas, fieldCanvas, win, windowImg, cellCoun
     const wash = shadow(new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.7, 0.5, 32), M.steel)); wash.position.set(sx, HB0 + HBT + 2.85, ZC); rig.add(wash);
     const btn = shadow(new THREE.Mesh(new THREE.SphereGeometry(2.1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), M.dark)); btn.scale.y = 0.55; btn.position.set(sx, HB0 + HBT + 3.1, ZC); rig.add(btn);
     const pin = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 16, 16), M.steel)); pin.rotation.x = Math.PI / 2; pin.position.set(XM + sgn * (10.85 + 15.5), HB0 + 0.6, ZC); rig.add(pin);
-    const rod = shadow(new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 26, 24), M.steel)); rod.rotation.z = Math.PI / 2; rod.position.set(xo + sgn * 12, HB0 - 0.5, ZC); rig.add(rod);
-    const px = xo + sgn * 28;
-    const clampB = shadow(new THREE.Mesh(new THREE.BoxGeometry(19, 22, 19), M.black)); clampB.position.set(px, HB0 - 0.5, ZC); rig.add(clampB);
-    const post = shadow(new THREE.Mesh(new THREE.CylinderGeometry(6.35, 6.35, 62, 32), M.steel)); post.position.set(px, -40, ZC); rig.add(post);
-    const holder = shadow(new THREE.Mesh(new THREE.CylinderGeometry(8.2, 8.2, 36, 32), M.black)); holder.position.set(px, -58, ZC); rig.add(holder);
+    const rod = shadow(new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 40, 24), M.steel)); rod.rotation.z = Math.PI / 2; rod.position.set(xo + sgn * 19, HB0 - 0.5, ZC); rig.add(rod);
   }
-  const holes = canvasTex(1024, 1024, (c, w, h) => {
-    c.fillStyle = '#16181c'; c.fillRect(0, 0, w, h); c.fillStyle = '#07080a';
-    for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) { c.beginPath(); c.arc((i + 0.5) * w / 12, (j + 0.5) * h / 12, 9, 0, Math.PI * 2); c.fill(); }
-  });
-  const board = shadow(new THREE.Mesh(new THREE.BoxGeometry(300, 8, 300), [M.black, M.black, new THREE.MeshStandardMaterial({ map: holes, roughness: 0.75 }), M.black, M.black, M.black]), false, true);
-  board.position.set(XM, -80, 20); rig.add(board);
-  // objective (water immersion, 16x), the water drop, a faint cone to the imaging plane
-  const obj = new THREE.Group();
-  const objMat = new THREE.MeshStandardMaterial({ color: 0x15171b, metalness: 0.35, roughness: 0.42, transparent: true, opacity: 0 });
-  const prof = [[0, 3.0], [2.4, 3.0], [3.4, 4.2], [6.5, 9], [11, 16], [12.5, 19], [12.5, 64], [13.6, 66], [13.6, 120], [0, 120]].map(([r, y]) => new THREE.Vector2(r, y));
-  obj.add(shadow(new THREE.Mesh(new THREE.LatheGeometry(prof, 96), objMat), true, false));
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(12.62, 12.62, 3, 96, 1, true), M.steel.clone()); band.position.y = 44; obj.add(band);
-  const band2 = new THREE.Mesh(new THREE.CylinderGeometry(12.6, 12.6, 1.2, 96, 1, true), new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.5 })); band2.position.y = 30; obj.add(band2);
-  const lens = new THREE.Mesh(new THREE.CircleGeometry(2.2, 48), new THREE.MeshPhysicalMaterial({ color: 0x1b2840, roughness: 0.02, metalness: 0.1, clearcoat: 1, envMapIntensity: 2.5 })); lens.rotation.x = Math.PI / 2; lens.position.y = 2.99; obj.add(lens);
-  const drop = new THREE.Mesh(new THREE.LatheGeometry([[0, 0.18], [2.7, 0.18], [3.05, 1.0], [2.85, 2.2], [2.35, 3.0], [0, 3.0]].map(([r, y]) => new THREE.Vector2(r, y)), 64), M.water); obj.add(drop);
-  const cone = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 0.08, 3.0 - FIELD_Y, 48, 1, true), new THREE.MeshBasicMaterial({ color: 0xff4040, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-  cone.position.y = (3.0 + FIELD_Y) / 2; obj.add(cone);
-  obj.position.set(fc[0], 0, fc[1]); rig.add(obj);
-  // the two behaviour cameras (side and front)
-  const cam = (pos, look) => {
-    const g = new THREE.Group(); g.add(shadow(new THREE.Mesh(new THREE.BoxGeometry(29, 29, 30), M.black)));
-    const l = shadow(new THREE.Mesh(new THREE.CylinderGeometry(10, 10, 24, 32), M.dark)); l.rotation.x = Math.PI / 2; l.position.z = -27; g.add(l);
-    const r = new THREE.Mesh(new THREE.CylinderGeometry(10.4, 10.4, 2.5, 32), M.steel); r.rotation.x = Math.PI / 2; r.position.z = -36; g.add(r);
-    const gl = new THREE.Mesh(new THREE.CircleGeometry(8.5, 32), new THREE.MeshPhysicalMaterial({ color: 0x10182a, roughness: 0.02, clearcoat: 1, envMapIntensity: 3 })); gl.position.z = -39.3; gl.rotation.y = Math.PI; g.add(gl);
-    g.position.copy(pos); g.lookAt(look); g.rotateY(Math.PI); rig.add(g); return g;
-  };
-  cam(new THREE.Vector3(92, -9, -6), new THREE.Vector3(XM, -9, -6));
-  cam(new THREE.Vector3(XM - 6, -7, -98), new THREE.Vector3(XM, -8, -6));
 
   // ------------------------------------------------------------------------------------------------ camera path
   // keyframes: target, distance (mm), elevation and azimuth (deg; azimuth 0 = from the snout side, + to the mouse's right)
@@ -324,11 +323,10 @@ export async function createDive({ canvas, fieldCanvas, win, windowImg, cellCoun
     { p: 0.00, t: [fc[0], FIELD_Y, fc[1]], d: 0.95, el: 90, az: 0 },
     { p: 0.13, t: [fc[0], FIELD_Y, fc[1]], d: 1.42, el: 90, az: 0 },
     { p: 0.24, t: [fc[0], 0, fc[1]], d: 1.35, el: 90, az: 0 },
-    { p: 0.44, t: [0, 0, 0], d: 6.4, el: 90, az: 0 },
-    { p: 0.56, t: [-0.6, -0.2, 0.6], d: 13, el: 84, az: 8 },
-    { p: 0.70, t: [XM + 0.5, -3.5, -1.0], d: 34, el: 36, az: 34 },
-    { p: 0.86, t: [XM, -5, 3], d: 86, el: 17, az: 44 },
-    { p: 1.00, t: [XM, -5, 3], d: 92, el: 13, az: 58 },
+    { p: 0.46, t: [0, 0, 0], d: 6.4, el: 90, az: 0 },
+    { p: 0.60, t: [-0.6, -0.2, 0.6], d: 13, el: 82, az: 10 },
+    { p: 0.78, t: [XM + 0.5, -2.6, -0.5], d: 36, el: 40, az: 26 },
+    { p: 1.00, t: [XM, -2.6, 2.0], d: 60, el: 25, az: 30 },
   ];
   const sm = (x) => x * x * (3 - 2 * x);
   function pose(p) {
@@ -351,16 +349,18 @@ export async function createDive({ canvas, fieldCanvas, win, windowImg, cellCoun
     P_ = p;
     const { t, d, el, az } = pose(p);
     // the camera's own vertical field fills the field on phones too: widen a little when the screen is narrow
-    camera.fov = W / H < 0.75 ? 46 : 34; camera.updateProjectionMatrix();
+    camera.fov = W / H < 0.75 ? 46 : 34;
+    if (W / H < 0.75) camera.setViewOffset(W, H, 0, H * 0.1, W, H); else camera.clearViewOffset();   // phones: lift the picture above the caption
+    camera.updateProjectionMatrix();
     const e = el * Math.PI / 180, a = az * Math.PI / 180;
     const dir = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
-    const far = W / H < 0.75 ? lerp(1, 1.35, ss(0.62, 0.86, p)) : 1;           // portrait screens: pull back for the rig
+    const far = W / H < 0.75 ? lerp(1, 1.3, ss(0.62, 0.9, p)) : 1;            // portrait screens: pull back for the head
     camera.position.copy(t).addScaledVector(dir, d * far);
     const w = ss(82, 64, el); camera.up.copy(UP_TOP).multiplyScalar(1 - w).add(new THREE.Vector3(0, w, 0)).normalize();
     camera.lookAt(t); camera.near = Math.max(0.004, d * 0.01); camera.far = d * 60 + 600; camera.updateProjectionMatrix();
     const cy = camera.position.y, below = cy < 0.02;
     // under the surface: dark tissue haze; above it: the room
-    scene.fog = below ? new THREE.FogExp2(0x030806, 0.5) : new THREE.Fog(0x07090d, 260 + d, 900 + d * 2);
+    scene.fog = below ? new THREE.FogExp2(0x030806, 0.5) : new THREE.Fog(0x07090d, d * 1.05, d * 3.0);
     const up = ss(-0.12, 0.25, cy);                          // crossing the surface
     surf.material.opacity = up; fieldTop.material.opacity = up * (1 - ss(0.34, 0.52, p) * 0.55);
     fieldDeep.visible = !(up > 0.999);
@@ -369,11 +369,7 @@ export async function createDive({ canvas, fieldCanvas, win, windowImg, cellCoun
     const o = ss(0.30, 0.42, p) * (1 - ss(0.66, 0.74, p) * 0.7);
     for (const k in outlines) outlines[k].material.opacity = o * (k === 'fl' ? 0.6 : 1);
     sq.material.opacity = ss(0.22, 0.32, p) * (1 - ss(0.7, 0.78, p) * 0.6);
-    head.visible = cement.visible = cy > 0.02;
-    const ob = ss(0.76, 0.86, p); obj.visible = ob > 0.01;
-    obj.traverse((m) => { if (m.material && m.material !== M.water && m !== cone) { m.material.transparent = ob < 0.99; m.material.opacity = m.material === objMat ? ob : Math.min(1, ob); } });
-    drop.material.opacity = 0.22 * ob;
-    cone.material.opacity = ss(0.84, 0.95, p) * 0.08;
+    rig.visible = cy > 0.02;
     fieldTex.needsUpdate = true;
     renderer.render(scene, camera);
     // scale: mm per screen pixel at the target, top-down views only

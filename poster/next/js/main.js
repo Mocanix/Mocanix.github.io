@@ -42,7 +42,7 @@ function hud(p, info) {
   intro.style.transform = `translateY(${-30 * ss(0.02, 0.08, p)}px)`;
   cue.style.opacity = 1 - ss(0.015, 0.05, p);
   for (const c of caps) { const a = +c.dataset.a, b = +c.dataset.b; c.classList.toggle('on', p >= a && p < b); }
-  const stage = [0.17, 0.30, 0.5, 0.66, 0.82].filter((x) => p >= x).length;
+  const stage = [0.17, 0.30, 0.48, 0.64].filter((x) => p >= x).length;
   dots.forEach((d, i) => d.classList.toggle('on', i <= stage));
   if (info && info.mmPerPx > 0) {
     const L = niceScale(info.mmPerPx); scaleEl.classList.add('on');
