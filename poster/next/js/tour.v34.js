@@ -647,7 +647,7 @@ function openEnd() {
   $$('#end .rise').forEach((el, k) => enter(el, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: RM ? 1 : 500, delay: RM ? 0 : 80 * k, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'backwards' }));
   busy = false; history.replaceState(null, '', '#end'); idle();
   // the full tour: the next steps arrive one by one, each with its diagram (Mo 12-05 07:24)
-  if (!SHORT) import('./next.js?v=1').then((m) => { if (m.playNext) m.playNext(endEl); }).catch((e) => console.warn('next steps', e));
+  if (!SHORT) import('./next.js?v=7').then((m) => { if (m.playNext) m.playNext(endEl); }).catch((e) => console.warn('next steps', e));
 }
 $('#end .again').addEventListener('click', () => { endEl.hidden = true; go(0, { from: 'whole' }); });
 
