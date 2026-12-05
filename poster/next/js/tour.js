@@ -32,66 +32,93 @@ const paint = (s) => s.replace(/\*(.+?)\*/g, '<span class="cd">$1</span>')
   .replace(/\bIT\b/g, '<span class="it">IT</span>').replace(/\bPT\b/g, '<span class="pt">PT</span>');
 
 // ================================================================================================= the parts, in the poster's order
-// band = the poster's own section tab; name = its words for that part; segs = which picture plays, and how (deck progress p, seconds);
-// cap = the narration line while it plays (f = 0..1 of the part); ask = the question that leads to the next part (Hemanth's rule:
-// no FLMo / S1Oro before the cortex-wide screen, part C).
+// band = the poster's own section tab; name = its words for that part; segs = which picture plays, and how (deck progress p, seconds at
+// the first speed); lines = the narration, each line [from fraction f of the part, words]; ask = the question that leads to the next
+// part (Hemanth's rule: no FLMo / S1Oro before the cortex-wide screen, part C).
+// Mo 2026-12-04 20:53, on his phone: "It's too fast slow it down and keep all the text on screen for them to read if they want. Only the
+// animation itself is fast. So deal with the text as appropriate." So: every line stays on screen once it has come (the newest bright,
+// the earlier ones dimmed, all readable), it stays through the question at the end, and each part runs SLOW times slower, with every
+// line given at least the time it takes to read before the next one comes (plan()).
 let TR = null;   // the trial (part B), for its built-up words
 const TOUCH = ' <b class="s1">Touch&nbsp;↓</b>';
+// I and J: each response type gets its own line as its trace is drawn (on phones the chart has room only for its number and share).
+// The chart draws type k from qd = ss(0.72, 0.95, p) >= 0.18 k (gijclip.js label()), so type k's line comes at that p (segs are linear)
+const typeAt = (k) => { if (!k) return 0.72; const ss = (t) => t * t * (3 - 2 * t); let lo = 0, hi = 1; for (let n = 0; n < 30; n++) { const m = (lo + hi) / 2; if (ss(m) < 0.18 * k) lo = m; else hi = m; } return 0.72 + 0.23 * hi; };
+const typeLines = (id) => { const ch = R.ch[id], T = ch && ch.types ? ch.types() : null; if (!T) return [];
+  // the name only: each type's share is printed beside its trace in the chart, right above
+  const cell = (typ, k) => (k < T[typ].K ? `<span><b class="${typ.toLowerCase()}">${typ}&nbsp;${k + 1}</b> ${T[typ].names[k]}</span>` : '<span></span>');
+  return [0, 1, 2].slice(0, Math.max(T.IT.K, T.PT.K)).map((k) => [typeAt(k), cell('IT', k) + cell('PT', k), 'tr']); };
 const STOPS = [
   { k: 'A', band: 'Why it matters', name: 'every movement makes its own touch', group: 'charts',
     segs: [{ d: 'ch-question', p: [0.14, 0.14], s: 1.2 }, { d: 'ch-question', p: [0.19, 0.53], s: 5.5, e: 'lin' }, { d: 'ch-question', p: [0.53, 0.975], s: 9, e: 'lin' }],
-    cap: (f) => (f < 0.08 ? 'Motor cortex M1, touch cortex S1' : f < 0.17 ? 'Every movement makes its own touch' : f < 0.26 ? 'M1 may send S1 a copy of the command'
-      : f < 0.43 ? 'The expected touch is subtracted' : f < 0.74 ? 'Slice across M1 and S1' : 'Two output cell types: IT and PT'),
+    lines: [[0, 'Motor cortex M1, touch cortex S1'], [0.08, 'Every movement makes its own touch'], [0.17, 'M1 may send S1 a copy of the command'],
+      [0.26, 'The expected touch is subtracted'], [0.43, 'Slice across M1 and S1'], [0.74, 'Two output cell types: IT and PT']],
     ask: 'Which cells would carry such a copy?' },
   { k: 'Q', band: 'The question', name: 'which type sends it, which receives it?', group: 'q',
     segs: [{ d: 'ch-q', p: [0, 1], s: 8, e: 'lin' }],
-    cap: (f) => (f < 0.3 ? 'Does M1 change S1 during movement?' : 'Which type sends it, which receives it?'),
+    lines: [[0, 'Does M1 change S1 during movement?'], [0.3, 'Which type sends it, which receives it?']],
     ask: 'How do we catch it in action?' },
   { k: 'B', band: 'How we ask it', name: 'a dexterous task', group: 'trial', big: true,
     segs: [{ d: 'trial', p: [0, 1], s: 13, e: 'lin' }],
+    // one built-up line, in big type: its words already stay as they come
     cap: (f, t) => { const ev = TR && TR.events; if (!ev) return 'One real trial';
       return [[0, 'Food in.'], [ev.lift, ' Hands lift.'], [ev.lift + 0.7, ' <b class="fl">Motor&nbsp;↑</b>'], [ev.lift + 1.5, TOUCH]].filter(([at]) => t >= at).map(([, w]) => w).join('') || 'One real trial'; },
     ask: 'Where in the cortex do we look?' },
   { k: 'C', band: 'How we ask it', name: 'the areas', group: 'dive',
     segs: [{ d: 'dive', p: [1.0, 0.5], s: 6.5 }],
-    cap: (f) => (f < 0.45 ? 'Through a 3 mm glass window' : 'Frontal lateral motor cortex (FLMo) and S1-mouth-touch (S1Oro)'),
+    lines: [[0, 'Through a 3 mm glass window'], [0.45, 'Frontal lateral motor cortex (FLMo) and S1-mouth-touch (S1Oro)']],
     ask: 'Which cells do we record there?' },
   { k: 'D', band: 'How we ask it', name: 'the cells', group: 'dive',
     segs: [{ d: 'dive', p: [0.5, 0.0], s: 6.5 }, { d: 'dive', p: [0, 0], s: 2.5 }],
-    cap: (f) => (f < 0.6 ? 'Down to single neurons' : 'Each dot: one neuron, firing'),
+    lines: [[0, 'Down to single neurons'], [0.6, 'Each dot: one neuron, firing']],
     ask: 'What does S1Oro do as the food arrives?' },
   { k: 'F', band: 'What we found · 1', name: 'S1Oro feels the food arrive', group: 'f1',
     segs: [{ d: 'ch-f1', p: [0, 1], s: 11, e: 'lin' }],
-    cap: () => '122 S1Oro IT neurons, three trials in a row',
+    lines: [[0, '122 S1Oro IT neurons, three trials in a row']],
     ask: 'How do 122 cells make one answer?' },
   { k: 'G', band: 'What we found · 1', name: 'a peak as food reaches the mouth', group: 'gij',
     segs: [{ d: 'ch-g', p: [0, 1], s: 14, e: 'lin' }],
-    cap: (f) => (f < 0.3 ? 'One cell, every trial' : f < 0.46 ? 'Average its trials: one dot' : f < 0.67 ? 'One dot per cell, by type' : 'Types make the average'),
+    lines: [[0, 'One cell, every trial'], [0.3, 'Average its trials: one dot'], [0.46, 'One dot per cell, by type'], [0.67, 'Types make the average']],
     ask: 'Do IT and PT cells agree?' },
   { k: 'I', band: 'What we found · 2', name: "S1Oro's PT cells quiet down", group: 'gij',
     segs: [{ d: 'ch-ij', p: [0, 1], s: 12, e: 'lin' }],
-    cap: (f) => (f < 0.27 ? 'S1Oro: IT and PT, averaged' : f < 0.5 ? 'Each cell while handling' : f < 0.7 ? 'Sorted into response types' : (innerWidth < 900 && R.ch['ch-ij'] && R.ch['ch-ij'].label(f)) || 'PT falls; IT stays near baseline'),
+    lines: () => [[0, 'S1Oro: IT and PT, averaged'], [0.27, 'Each cell while handling'], [0.5, 'Sorted into response types'], ...typeLines('ch-ij'), [0.9, 'PT falls; IT stays near baseline']],
     ask: 'And what *happens* in motor cortex meanwhile?' },
   { k: 'J', band: 'What we found · 3', name: "FLMo's IT cells light up", group: 'gij',
     segs: [{ d: 'ch-jj', p: [0, 1], s: 12, e: 'lin' }],
-    cap: (f) => (f < 0.27 ? 'FLMo: IT and PT, averaged' : f < 0.5 ? 'Each cell while handling' : f < 0.7 ? 'Sorted into response types' : (innerWidth < 900 && R.ch['ch-jj'] && R.ch['ch-jj'].label(f)) || 'IT rises and stays up'),
+    lines: () => [[0, 'FLMo: IT and PT, averaged'], [0.27, 'Each cell while handling'], [0.5, 'Sorted into response types'], ...typeLines('ch-jj'), [0.9, 'IT rises and stays up']],
     ask: 'Does it hold in every mouse?' },
   { k: 'H', band: 'What it means', name: 'a candidate copy, and what we test next', group: 'h',
     segs: [{ d: 'ch-h', p: [0, 1], s: 12, e: 'lin' }],
-    cap: (f) => (f < 0.5 ? 'The example holds across mice' : 'The model: a candidate corollary discharge'),
+    lines: [[0, 'The example holds across mice'], [0.5, 'The model: a candidate corollary discharge']],
     ask: 'What would prove it?' },
 ];
 const total = (c) => c.segs.reduce((a, s) => a + s.s, 0);
-function at(c, sec) {                                   // part time (s) -> [deck, p]
+function at(c, sec) {                                   // part time (s, first speed) -> [deck, p]
   let t = sec;
   for (const s of c.segs) { if (t <= s.s) { const u = ease[s.e || 'io'](clamp(t / s.s, 0, 1)); return [s.d, s.p[0] + (s.p[1] - s.p[0]) * u]; } t -= s.s; }
   const s = c.segs[c.segs.length - 1]; return [s.d, s.p[1]];
+}
+// the part's clock. Each line's stretch of the animation lasts SLOW times its first length, or the time its words take to read if that is
+// longer (about 3.3 words a second, plus 1.4 s to look at the picture; a response-type line, 3.4 s), so no line is ever pushed off by
+// the next before it can be read. Part B (its words come with the trial's own events) is slowed by SLOW alone.
+const SLOW = 1.5;
+const words = (h) => h.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').split(/\s+/).filter((w) => /\w/.test(w)).length;
+const READ = (l) => (l[2] === 'tr' ? 3.4 : 1.4 + 0.3 * words(l[1]));
+function plan(c) {
+  const T = total(c), L = typeof c.lines === 'function' ? c.lines() : c.lines;
+  if (!L || !L.length) return { T, L: null, real: T * SLOW, k: () => -1, orig: (s) => s / SLOW };
+  const D = L.map((l, i) => Math.max(SLOW * ((i + 1 < L.length ? L[i + 1][0] : 1) - l[0]) * T, READ(l)));
+  const C = [0]; for (const d of D) C.push(C[C.length - 1] + d);
+  const k = (s) => { let i = 0; while (i + 1 < L.length && s >= C[i + 1]) i++; return i; };
+  const orig = (s) => { const i = k(s), u = clamp((s - C[i]) / D[i], 0, 1), f0 = L[i][0], f1 = i + 1 < L.length ? L[i + 1][0] : 1; return (f0 + (f1 - f0) * u) * T; };
+  return { T, L, real: C[C.length - 1], k, orig };
 }
 
 // ================================================================================================= loading, part by part
 const R = { ch: {} };                                   // renderers
 const LOAD = {
-  charts: async () => { const C = await import('./charts.js?v=25'); for (const ch of await C.build({ only: ['ch-question'] })) R.ch[ch.el.id] = ch; },
+  charts: async () => { const C = await import('./charts.js?v=28'); for (const ch of await C.build({ only: ['ch-question'] })) R.ch[ch.el.id] = ch; },
   q: async () => { const m = await import('./qclip.js?v=3'); R.ch['ch-q'] = m.makeQ(); },
   trial: async () => {
     const [{ Trial }, trial, camsMeta, BC] = await Promise.all([import('./trial.js?v=8'), getJSON('trial.json'), getJSON('cams.json'), getJSON('b_cells.json?v=2').catch(() => null)]);
@@ -117,7 +144,7 @@ const LOAD = {
     }
   },
   f1: async () => { const m = await import('./f1clip.js?v=1'); R.ch['ch-f1'] = await m.makeF1(M); },
-  gij: async () => { const m = await import('./gijclip.js?v=8'); R.ch['ch-g'] = await m.makeG(M); R.ch['ch-ij'] = await m.makeIJ('I', M); R.ch['ch-jj'] = await m.makeIJ('J', M); },
+  gij: async () => { const m = await import('./gijclip.js?v=11'); R.ch['ch-g'] = await m.makeG(M); R.ch['ch-ij'] = await m.makeIJ('I', M); R.ch['ch-jj'] = await m.makeIJ('J', M); },
   h: async () => { const m = await import('./hclip.js?v=2'); R.ch['ch-h'] = await m.makeH(M); },
 };
 const P = {};
@@ -177,7 +204,7 @@ function idle() {
 
 // ================================================================================================= the screens
 const body = document.body, hud = $('#hud'), segs = $('#hud .tsegs'), hBand = $('#hud .band'), hCnt = $('#hud .cnt'), hLeft = $('#hud .left');
-const cap = $('#cap'), capT = $('#cap .nt'), hint = $('#hint');
+const cap = $('#cap'), capT = $('#cap .nt'), capL = $('#cap .log'), meas = $('#narrm'), hint = $('#hint');
 const askEl = $('#ask2'), askQ = $('#ask2 .q'), askBand = $('#ask2 .nx .band'), askName = $('#ask2 .nx .nm');
 const flight = $('#flight'), fv = $('#flight .fv'), fhl = $('#flight .hl'), fcap = $('#flight .fcap');
 const mapEl = $('#map'), mStage = $('#map .mstage'), mRegs = $('#map .regs'), mList = $('#map .plist');
@@ -192,19 +219,49 @@ function setHud(i) {
   segB.forEach((b, j) => b.style.transform = `scaleX(${j < i ? 1 : 0})`);
   body.dataset.clip = c.k; cap.classList.toggle('big', !!c.big);
 }
-function setCap(html) { if (html !== lastCap) { lastCap = html; capT.innerHTML = html; } }
+// part B's built-up words (big type), or a single message line
+function setCap(html) { if (html === lastCap) return; lastCap = html; if (cap.classList.contains('big')) capT.innerHTML = html; else { capL.innerHTML = `<p class="ln now">${html}</p>`; nShown = 0; } }
+
+// ---------------------------------------------------------------- the narration: every line of the part stays on screen
+let PL = null, nShown = 0, deckB = -1, deckTp = -1, fakeResize = false;
+const lineHTML = (l, now) => `<p class="ln${l[2] === 'tr' ? ' tr' : ''}${now ? ' now' : ''}">${l[2] === 'tr' ? l[1] : paint(l[1])}</p>`;
+function showLines(k) {                  // lines 0..k on screen; the newest bright, the earlier ones dimmed
+  if (!PL || !PL.L || k + 1 <= nShown) return;
+  const old = $$('.ln', capL), before = old.map((el) => el.getBoundingClientRect().top);
+  capL.insertAdjacentHTML('beforeend', PL.L.slice(nShown, k + 1).map((l) => lineHTML(l, false)).join(''));
+  const all = $$('.ln', capL); all.forEach((el, i) => el.classList.toggle('now', i === all.length - 1));
+  // the lines already there move up to make room (they glide, never jump), and the new one rises in
+  old.forEach((el, i) => { const dy = before[i] - el.getBoundingClientRect().top; if (Math.abs(dy) > 0.5) enter(el, [{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: RM ? 1 : 480, easing: EASE }); });
+  all.slice(old.length).forEach((el) => enter(el, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: RM ? 1 : 480, delay: RM ? 0 : 80, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'backwards' }));
+  nShown = k + 1;
+}
+// the band holds all of this part's lines; the picture above gives up only the extra room they need beyond one line (the room every
+// picture was laid out to leave), so nothing in the picture sits under the words
+function setBand() {
+  let h = 0, b = 0;
+  if (PL && PL.L) {
+    meas.innerHTML = '<div class="log">' + PL.L.map((l, i) => lineHTML(l, i === PL.L.length - 1)).join('') + '</div>'; h = meas.offsetHeight;
+    meas.innerHTML = '<div class="log"><p class="ln now">One line</p></div>'; b = Math.max(0, h - meas.offsetHeight); meas.innerHTML = '';
+  }
+  cap.style.height = h ? h + 'px' : '';
+  // the pictures place their tops at about 13 % of their height (room for the top bar); a shorter picture is also lowered by that share
+  // of the room given up, so its titles stay clear of the bar on short phones (Safari with its bars: about 375 x 660)
+  const tp = Math.round(0.14 * b);
+  if (b !== deckB || tp !== deckTp) { deckB = b; deckTp = tp; const st = document.documentElement.style; st.setProperty('--deckB', b + 'px'); st.setProperty('--deckT', tp + 'px');
+    fakeResize = true; try { dispatchEvent(new Event('resize')); } finally { fakeResize = false; } }
+}
 
 // ---------------------------------------------------------------- the frame loop: only while a part plays
 const elapsed = (now) => ((holdAt || now) - t0 - held) / 1000;
 function frame(now) {
   raf = 0; if (state !== 'play') return;
-  const c = STOPS[cur], T = total(c), sec = Math.min(T, elapsed(now)), f = sec / T;
-  const [id, p] = at(c, sec); if (shown !== id) show(id);
+  const c = STOPS[cur], P = PL, sec = Math.min(P.real, elapsed(now)), f = sec / P.real, o = P.orig(sec);
+  const [id, p] = at(c, o); if (shown !== id) show(id);
   render(id, p, now);
-  setCap(c.big ? c.cap(f, R.trial ? R.trial.t : 0) : paint(c.cap(f)));
+  if (P.L) showLines(P.k(sec)); else setCap(c.cap(o / P.T, R.trial ? R.trial.t : 0));
   segB[cur].style.transform = `scaleX(${f.toFixed(4)})`;
-  const left = Math.ceil(T - sec); hLeft.textContent = left > 0 ? `${left} s` : '';
-  if (sec >= T) { finish(); return; }
+  const left = Math.ceil(P.real - sec); hLeft.textContent = left > 0 ? `${left} s` : '';
+  if (sec >= P.real) { finish(); return; }
   if (!document.hidden && !holdAt) raf = requestAnimationFrame(frame);
 }
 const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
@@ -217,6 +274,8 @@ function finish() {
 // ---------------------------------------------------------------- the question at the end of each part
 function openAsk() {
   const nx = STOPS[cur + 1], c = STOPS[cur];
+  // the part's words stay readable at the bottom, above the frost; the question sits in the frosted space above them
+  body.style.setProperty('--nbH', (cap.hidden ? 0 : cap.offsetHeight) + 'px');
   askQ.innerHTML = paint(c.ask).split(/(<span[^>]*>.*?<\/span>)| /).filter(Boolean).map((w) => `<span class="w">${w}</span>`).join(' ');
   if (nx) { askBand.textContent = nx.band; askName.innerHTML = paint(nx.name); } else { askBand.textContent = 'To finish'; askName.textContent = 'what we test next'; }
   $('#ask2 .back').hidden = cur === 0;
@@ -316,9 +375,11 @@ async function go(i, { flight: doFly = true, from = null } = {}) {
   let ok = true;
   try { await ready; } catch (e) { ok = false; }
   cur = i; held = 0; holdAt = 0;
-  if (!ok) { setCap('This part could not load. Slide on to the next one.'); cap.hidden = false; if (!flight.hidden) await flyOut(); busy = false; setState('play'); finish(); return; }
+  PL = plan(c); lastCap = ''; capL.innerHTML = ''; capT.innerHTML = ''; nShown = 0; cap.hidden = false;
+  setBand();   // the room for this part's words, before its first frame is drawn
+  if (!ok) { PL = { T: 1, L: null, real: 0, k: () => -1, orig: () => 0 }; setCap('This part could not load. Slide on to the next one.'); if (!flight.hidden) await flyOut(); busy = false; setState('play'); finish(); return; }
   const [id, p] = at(c, 0); show(id); render(id, p, performance.now());
-  setCap(c.big ? c.cap(0, -99) : paint(c.cap(0))); cap.hidden = false;
+  if (PL.L) showLines(0); else setCap(c.cap(0, -99));
   if (!flight.hidden) await flyOut();
   else if (!doFly) { const d = document.getElementById(id); d && enter(d, [{ opacity: 0 }, { opacity: 1 }], { duration: 260 }); }
   t0 = performance.now(); setState('play'); busy = false; kick();
@@ -417,6 +478,8 @@ document.addEventListener('visibilitychange', () => {
   else if (hidAt) { held += performance.now() - hidAt; hidAt = 0; kick(); }
 });
 addEventListener('resize', () => {
+  if (!fakeResize && PL && (state === 'play' || state === 'ask')) setBand();   // a turned phone: the words' room is measured again
+  if (state === 'ask') body.style.setProperty('--nbH', (cap.hidden ? 0 : cap.offsetHeight) + 'px');
   if (R.dive) R.dive.resize(); if (R.trial) R.trial.layout();
   if (state === 'map') mapLayout();
   if (state === 'ask' || state === 'end') { const c = STOPS[cur]; if (c) { const [id, p] = at(c, total(c)); render(id, p, performance.now()); } }
@@ -427,4 +490,4 @@ addEventListener('resize', () => {
   const k = location.hash.slice(1).toUpperCase(), i = STOPS.findIndex((c) => c.k === k);
   if (i >= 0) { welcome.hidden = true; need(STOPS[i].group).then(() => go(i, { flight: false })); }
 }
-window.__t = { STOPS, go, R, need, start: () => slStart.commit(), next: () => slNext.commit(), map: () => openMap(), pick: (i) => pickMap(i), cur: () => cur, state: () => state, skip(f = 0.97) { t0 = performance.now() - f * total(STOPS[cur]) * 1000; }, seek(i, f) { go(i, { flight: false }).then(() => { t0 = performance.now() - f * total(STOPS[i]) * 1000; }); } };
+window.__t = { STOPS, go, R, need, start: () => slStart.commit(), next: () => slNext.commit(), map: () => openMap(), pick: (i) => pickMap(i), cur: () => cur, state: () => state, plan: () => PL, tick: () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } frame(performance.now()); }, pause: () => { if (!holdAt) holdAt = performance.now(); }, resume: () => { if (holdAt) { held += performance.now() - holdAt; holdAt = 0; kick(); } }, plans: () => STOPS.map((c) => plan(c).real), skip(f = 0.97) { t0 = (holdAt || performance.now()) - held - f * PL.real * 1000; }, seek(i, f) { go(i, { flight: false }).then(() => { t0 = performance.now() - f * PL.real * 1000; }); } };

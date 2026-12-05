@@ -116,7 +116,7 @@ export async function build(opts = {}) {
       { a: 0.775, b: 0.93, t: 'Two projection types: <b class="it">IT</b> and <b style="color:var(--ptp)">PT</b>' },
       { a: 0.93, b: 1.01, t: 'Which type sends the <b class="cd">copy</b>, and which receives it?' }] });
     const g = (x, m, s) => Math.exp(-0.5 * ((x - m) / s) ** 2);
-    let A12 = null; try { A12 = await (await import('./a1a2.js?v=7')).makeA1A2(); } catch (e) { console.warn('a1a2', e); }
+    let A12 = null; try { A12 = await (await import('./a1a2.js?v=10')).makeA1A2(); } catch (e) { console.warn('a1a2', e); }
     out.push({ el: ch.sec, update(p) {
       steps(ch.st, p); const it0 = ch.sec.querySelector('.intro'); if (it0) { it0.style.opacity = 1 - ss(0.035, 0.085, p); it0.style.transform = `translateY(${-24 * ss(0.03, 0.085, p)}px)`; }
       const { ctx, cv } = ch, d = ch.dpr, W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H);

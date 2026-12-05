@@ -64,6 +64,7 @@ export async function makeA1A2(M = 'media/') {
   }
   function label(ctx, d, txt, x, y, col, px, a, align = 'center', w = 700) {
     if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; font(ctx, d, px, w); ctx.textAlign = align; ctx.textBaseline = 'middle';
+    if (align === 'center') { const hw = ctx.measureText(txt).width / 2 + 6 * d; x = Math.max(hw, Math.min(ctx.canvas.width - hw, x)); }   // never past the screen's edge
     ctx.lineWidth = 4 * d; ctx.strokeStyle = 'rgba(10,12,16,.85)'; ctx.lineJoin = 'round'; ctx.strokeText(txt, x, y); ctx.fillStyle = col; ctx.fillText(txt, x, y); ctx.restore();
   }
   function dashed(ctx, d, x0, x1, y, col, a, lw = 1.2) {
@@ -112,9 +113,17 @@ export async function makeA1A2(M = 'media/') {
     if (grow <= 0 && split <= 0) return 0;
     // --- the coronal face: grows down from the cut, then becomes A2
     // transform from um (x from the window centre line, y below pia) to screen: face (window scale) -> A2 layout (fit to B)
-    const Lo = B.h > B.w * 1.05 ? LAYOUT.tall : LAYOUT.wide;
     const kF = Dp / (WMM * 1000), oxF = cx, oyF = cy;
-    const kA = Math.min(B.w * 0.97 / Lo.W, B.h * 0.97 / (Lo.H + HEAD)), oxA = B.x + (B.w - Lo.W * kA) / 2, oyA = B.y + (B.h - (Lo.H + HEAD) * kA) / 2 + HEAD * kA;
+    // the copy's arrow and "corollary discharge?" are drawn a fixed 76-90 px above the columns, and "COLUMNS SCHEMATIC · SECTIONS REAL"
+    // 20-28 px below the sections: when HEAD leaves less room than that, both are kept inside the box (MAIN·25b 12-04 21:5x: on phones
+    // the label reached the top bar and the caption went under the words)
+    const hp = 92 * d, fp = 28 * d;
+    const fit = (L) => { let kk = Math.min(B.w * 0.97 / L.W, B.h * 0.97 / (L.H + HEAD)), oo = B.y + (B.h - (L.H + HEAD) * kk) / 2 + HEAD * kk;
+      if (HEAD * kk < hp) { kk = Math.min(kk, (B.h * 0.97 - hp - fp) / L.H); oo = B.y + (B.h - (L.H * kk + hp + fp)) / 2 + hp; } return { L, kk, oo }; };
+    // a tall box takes the stacked layout unless the side-by-side one draws clearly larger (a short phone with the tour's words below:
+    // the stack shrank until the layer names ran under the IT / PT tags)
+    const fT = fit(LAYOUT.tall), fW = fit(LAYOUT.wide), FA = B.h > B.w * 1.05 && fT.kk >= fW.kk * 0.95 ? fT : fW;
+    const Lo = FA.L, kA = FA.kk, oyA = FA.oo, oxA = B.x + (B.w - Lo.W * kA) / 2;
     const k = lerp(kF, kA, split), oy = lerp(oyF, oyA, split);
     const dep = DEP * grow;                                             // how far down the face has grown (um)
     const Y = (um) => oy + um * k, XA = (um) => oxA + um * kA, YA = (um) => oyA + um * kA;
@@ -176,7 +185,11 @@ export async function makeA1A2(M = 'media/') {
           label(ctx, d, '100 µm', (xb0 + xb1) / 2, yb - 10 * d, '#fff', 11.5, a_);
         }
       }
-      label(ctx, d, 'PlexinD1 (IT) and Fezf2 (PT) mice · coronal sections', XA(Lo.I[0]) + dx + wS, YA(Lo.I[1]) + dy - 11 * d, C.ink2, 11, ss(0.3, 0.6, reveal), 'center', 500);
+      // one line over the sections, or two when one would run past the screen's edge (side by side on a phone: it then ran into "S1")
+      const tt = 'PlexinD1 (IT) and Fezf2 (PT) mice · coronal sections', tx = XA(Lo.I[0]) + dx + wS, ty = YA(Lo.I[1]) + dy - 11 * d, ta = ss(0.3, 0.6, reveal);
+      font(ctx, d, 11, 500); const tw2 = ctx.measureText(tt).width / 2 + 6 * d;
+      if (tx + tw2 > ctx.canvas.width || tx - tw2 < 0) { label(ctx, d, 'PlexinD1 (IT) and Fezf2 (PT) mice', tx, ty - 14 * d, C.ink2, 11, ta, 'center', 500); label(ctx, d, 'coronal sections', tx, ty, C.ink2, 11, ta, 'center', 500); }
+      else label(ctx, d, tt, tx, ty, C.ink2, 11, ta, 'center', 500);
     }
     // --- schematic cells in each column (A2): IT in L2/3 and L5a, PT in L5b; apical dendrites up to layer 1
     if (cells > 0) {
