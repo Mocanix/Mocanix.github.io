@@ -513,6 +513,12 @@ body:not([data-state="play"]) .nb-play,body:not([data-state="ask"]) .nb-end{disp
 .narr .ln.key .kl,.ask2 .key .kl{display:block;margin-bottom:4px;font:750 10.5px/1 var(--sans);letter-spacing:.13em;text-transform:uppercase;color:#ff9a92}
 .ask2 .key{margin:0;padding:10px 14px 11px;border:1px solid rgba(224,71,63,.6);border-radius:14px;background:rgba(224,71,63,.12);font:650 clamp(15px,4.2vw,18px)/1.35 var(--sans)}
 .ask2 .key[hidden]{display:none}
+/* short phones (375 x 667, Safari with its bars): a smaller key point; the highlight's B gives its cameras' place to its key point
+   when it ends, so both traces and their small print stay whole above it (MAIN·25b 07:4x) */
+@media (max-width:899px) and (max-height:760px){
+  .short .narr .ln.key{font-size:14.5px;padding:7px 12px 8px}
+  .short.bkey[data-clip="B"] #cv-cam{display:none}
+}
 /* the zoom between parts waits: the whole poster, the next box glowing red, until a tap anywhere (Mo 07:14) */
 .flight .hl{border-width:var(--hlw,12px);border-radius:calc(var(--hlw,12px) * 2.5);box-shadow:0 0 0 999999px rgba(7,9,13,.55)}
 .flight .hl i{position:absolute;inset:calc(var(--hlw,12px) * -1);border-radius:inherit;box-shadow:0 0 var(--hlg,60px) calc(var(--hlg,60px) * .3) rgba(224,71,63,.95);opacity:.55}
@@ -690,6 +696,6 @@ body:not([data-state="play"]) .nb-play,body:not([data-state="ask"]) .nb-end{disp
 <section id="reference" class="deck" hidden></section>
 </main>
 
-<script type="module" src="js/tour.v34.js?v=4"></script>
+<script type="module" src="js/tour.v34.js?v=7"></script>
 </body>
 </html>

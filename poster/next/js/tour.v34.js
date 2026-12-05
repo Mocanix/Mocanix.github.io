@@ -73,7 +73,7 @@ const ALL = [
       const ln = []; for (const [at, k, w] of [[0, 0, 'Food in.'], [ev.lift, 1, 'Hands lift.'], [ev.lift + 0.7, 2, '<b class="fl">Motor&nbsp;↑</b>'], [ev.lift + 1.5, 2, '<b class="s1">Touch&nbsp;↓</b>']]) if (t >= at) ln[k] = ln[k] ? ln[k] + ' ' + w : w;
       return ln.length ? ln.filter(Boolean).map((w) => `<span class="bw">${w}</span>`).join(' ') : one; },
     ask: 'Where in the cortex do we look?',
-    key: 'In one real trial: after the hands lift, the motor cell rises and the touch cell falls.' },
+    key: 'The clearest example cell of each area: after the hands lift, the FLMo cell rises and the S1Oro cell falls.' },   // NB·43 12-05 07:35
   { k: 'C', band: 'How we ask it', name: 'the areas', group: 'dive',
     segs: [{ d: 'dive', p: [1.0, 0.5], s: 6.5 }],
     lines: [[0, 'Through a 3 mm glass window'], [0.45, 'Frontal lateral motor cortex (FLMo) and S1-mouth-touch (S1Oro)']],
@@ -103,7 +103,7 @@ const ALL = [
     segs: [{ d: 'ch-jj', p: [0, 1], s: 12, e: 'lin' }],
     lines: () => [[0, 'FLMo: IT and PT, averaged'], [0.27, 'Each cell while handling'], [0.5, 'Sorted into response types'], ...typeLines('ch-jj'), [0.9, 'IT rises and stays up']],
     ask: 'Does it hold in every mouse?',
-    key: 'FLMo: IT cells rise and stay up.' },
+    key: 'FLMo: IT cells rise and stay up; PT cells dip.' },   // the poster's sentence (NB·43 12-05 07:35)
   { k: 'H', band: 'What it means', name: 'a candidate copy, and what we test next', group: 'h',
     segs: [{ d: 'ch-h', p: [0, 1], s: 12, e: 'lin' }],
     lines: [[0, 'The example holds across mice'], [0.5, 'The model: a candidate corollary discharge']],
@@ -296,6 +296,7 @@ function syncLines(k) {
 // the highlight: when a part ends, its key point comes in under its words, right above Next (Mo 12-05 07:14: "At each end, the slide
 // for next should have a summary next to it of what the thing they just watched gives them, the key thing they gain from it")
 const keyHTML = (c) => `<p class="ln key"><span class="kl">Key point</span>${paint(c.key)}</p>`;
+const bShort = () => SHORT && innerWidth < 900 && innerHeight <= 760;
 function showKey() {
   const c = STOPS[cur]; if (!SHORT || !c || !c.key || (PL && PL.failed) || $('.ln.key', capL)) return;
   cap.hidden = false;
@@ -313,7 +314,9 @@ function setBand() {
   if ((PL && PL.L) || key) {
     meas.innerHTML = '<div class="log">' + (PL && PL.L ? PL.L.map((l, i) => lineHTML(l, i === PL.L.length - 1)).join('') : '') + key + '</div>'; h = meas.offsetHeight;
     meas.innerHTML = '<div class="log"><p class="ln now">One line</p></div>'; b = Math.max(0, h - meas.offsetHeight); meas.innerHTML = '';
-    if (c && c.big) b = h;   // B's picture leaves no room for a line under it: the band's whole height is room it gives up
+    // B's picture leaves no room for a line under it: the band's whole height is room it gives up. On a short phone the highlight's
+    // B keeps its full height while it plays, and gives its cameras' place to the key point when it ends (finish)
+    if (c && c.big) b = bShort() && state !== 'ask' ? 0 : h;
   }
   cap.style.height = h ? h + 'px' : '';
   // the pictures place their tops at about 13 % of their height (room for the top bar); a shorter picture is also lowered by that share
@@ -362,7 +365,7 @@ function finish() {
   setState('ask'); segB[cur].style.transform = 'scaleX(1)'; hLeft.textContent = '';
   hud.classList.add('done'); setTimeout(() => hud.classList.remove('done'), 900);
   if (spMenu) spMenu.hidden = true;
-  if (SHORT) { showKey(); nbReady(); return; }   // the highlight: the picture, its words and its key point stay; the viewer goes on when ready
+  if (SHORT) { if (STOPS[cur].big) body.classList.add('bkey'); showKey(); if (STOPS[cur].big) setBand(); nbReady(); return; }   // the highlight: the picture, its words and its key point stay; the viewer goes on when ready
   setTimeout(() => { if (state === 'ask') openAsk(); }, 280);
 }
 
@@ -536,7 +539,7 @@ async function go(i, { flight: doFly = true, from = null } = {}) {
   if (busy) return; if (i < 0) return; if (i >= STOPS.length) { openEnd(); return; }
   busy = true; const prev = cur; const c = STOPS[i];
   if (raf) { cancelAnimationFrame(raf); raf = 0; }
-  setState('flight'); closeAsk(); endEl.hidden = true; welcome.hidden = true; hud.hidden = false; cap.hidden = true;
+  setState('flight'); closeAsk(); endEl.hidden = true; welcome.hidden = true; hud.hidden = false; cap.hidden = true; body.classList.remove('bkey');
   setHud(i); segB[i].style.transform = 'scaleX(0)'; hLeft.textContent = '';
   const ready = need(c.group);
   const fromRect = from === 'whole' || prev < 0 ? null : stopRect(prev);
