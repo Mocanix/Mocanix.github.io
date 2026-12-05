@@ -171,7 +171,7 @@ const LOAD = {
   },
   f1: async () => { const m = await import('./f1clip.js?v=1'); R.ch['ch-f1'] = await m.makeF1(M); },
   gij: async () => { const m = await import('./gijclip.js?v=11'); R.ch['ch-g'] = await m.makeG(M); R.ch['ch-ij'] = await m.makeIJ('I', M); R.ch['ch-jj'] = await m.makeIJ('J', M); },
-  h: async () => { const m = await import('./hclip.js?v=2'); R.ch['ch-h'] = await m.makeH(M); },
+  h: async () => { const m = await import('./hclip.js?v=4'); R.ch['ch-h'] = await m.makeH(M, SHORT ? { title: 'Across mice' } : {}); },   // NB·43 12-05 07:00
 };
 const P = {};
 const need = (g) => P[g] || (P[g] = LOAD[g]().then(() => { warmSoon(g); }));

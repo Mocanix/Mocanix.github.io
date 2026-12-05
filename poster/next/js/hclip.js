@@ -11,7 +11,11 @@ const font = (ctx, d, px, w = 700) => { ctx.font = `${w} ${px * d}px -apple-syst
 const med = (a) => { const s = [...a].sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
 const pct = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%';
 
-export async function makeH(M = 'media/') {
+// o.title: the heading over the mice (NB·43 2026-12-05 07:00: the 1-minute highlight says "Across mice", because the example just
+// before it there is an S1Oro IT cell going down and the poster's heading would read as S1Oro IT falling; the full tour keeps the
+// poster's heading, since part I comes first there)
+export async function makeH(M = 'media/', o = {}) {
+  const TITLE = o.title || 'The example holds across mice';
   const D = await fetch(M + 'chapters.json').then((r) => r.json()), MI = D.mice;
   const sec = document.createElement('section'); sec.className = 'deck ch'; sec.id = 'ch-h';
   sec.innerHTML = '<div class="scroller"><div class="spacer" style="--h:100"><div class="stage"><canvas class="chc" aria-label="Every mouse, then the model"></canvas></div></div></div>';
@@ -41,10 +45,16 @@ export async function makeH(M = 'media/') {
     const B = wide ? { x: W * 0.54, y: H * 0.17, w: W * 0.39, h: H * 0.56 } : { x: 22 * d, y: H * 0.5, w: W - 44 * d, h: H * 0.33 };
     const q1 = ss(0.0, 0.08, p), q2 = ss(0.5, 0.58, p), arc = ss(0.62, 0.86, p), lab = ss(0.8, 0.92, p);
     // ---- the example holds across mice
-    font(ctx, d, wide ? 15 : 13, 800); ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.globalAlpha = q1; ctx.fillText('The example holds across mice', A.x, A.y); ctx.globalAlpha = 1;
+    font(ctx, d, wide ? 15 : 13, 800); ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.globalAlpha = q1; ctx.fillText(TITLE, A.x, A.y); ctx.globalAlpha = 1;
     font(ctx, d, wide ? 11.5 : 10, 500); ctx.fillStyle = C.ink3; ctx.globalAlpha = q1; ctx.fillText('one dot per mouse = the median of its cells, 0.5–4 s after hand lift', A.x, A.y + 16 * d); ctx.globalAlpha = 1;
     const labW = (wide ? 118 : 88) * d, txtW = (wide ? 150 : 0), ax0 = A.x + labW, ax1 = A.x + A.w - txtW * d - (wide ? 30 : 0) * d;
     const X = (v) => ax0 + (v + 12) / 24 * (ax1 - ax0), rowH = wide ? A.h * 0.26 : A.h * 0.24, r0 = A.y + (wide ? 56 : 46) * d;
+    // the other two groups, wrapped to the panel; on a short phone the model's heading goes under them, never on them (MAIN·25b
+    // 12-05: at 375 x 667 with the highlight's Next bar, "The model" sat on the line's end)
+    font(ctx, d, wide ? 11 : 9.5, 500);
+    const ot = 'The other two groups: ' + others.map(([a, t, v]) => `${a} ${t} ${v.filter((x) => x < 0).length} of ${v.length} down (${pct(med(v))})`).join('; ') + ', near baseline.';
+    const otL = []; { let ln = ''; for (const w of ot.split(' ')) { if (ln && ctx.measureText(ln + ' ' + w).width > A.w) { otL.push(ln); ln = w; } else ln = ln ? ln + ' ' + w : w; } otL.push(ln); }
+    if (!wide) { const fy = r0 + 2 * rowH + (62 + 13 * (otL.length - 1) + 26) * d; if (B.y < fy) { B.h = Math.min(B.h, H - fy - 6 * d); B.y = fy; } }
     // axis and zero
     ctx.save(); ctx.globalAlpha = q1; ctx.strokeStyle = 'rgba(238,241,245,.35)'; ctx.setLineDash([4 * d, 4 * d]); ctx.lineWidth = d; ctx.beginPath(); ctx.moveTo(X(0), r0 - 10 * d); ctx.lineTo(X(0), r0 + 2 * rowH); ctx.stroke(); ctx.restore();
     font(ctx, d, 10.5, 500); ctx.fillStyle = C.ink3; ctx.textAlign = 'center'; ctx.globalAlpha = q1;
@@ -73,9 +83,7 @@ export async function makeH(M = 'media/') {
         font(ctx, d, 20, 900); ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.fillText('*', bx + 14 * d, (ya + yb) / 2 + 2 * d); font(ctx, d, 12.5, 800); ctx.fillText('p = 0.012', bx + 14 * d, (ya + yb) / 2 + 18 * d); }
       else { font(ctx, d, 11.5, 800); ctx.fillStyle = C.ink; ctx.textAlign = 'right'; ctx.fillText('FLMo IT vs S1Oro PT: * p = 0.012', A.x + A.w, r0 + 2 * rowH + 44 * d); }
       font(ctx, d, wide ? 11 : 9.5, 500); ctx.fillStyle = C.ink3; ctx.textAlign = 'left';
-      const ot = 'The other two groups: ' + others.map(([a, t, v]) => `${a} ${t} ${v.filter((x) => x < 0).length} of ${v.length} down (${pct(med(v))})`).join('; ') + ', near baseline.';
-      { const words = ot.split(' '), lines = []; let ln = ''; for (const w of words) { if (ln && ctx.measureText(ln + ' ' + w).width > A.w) { lines.push(ln); ln = w; } else ln = ln ? ln + ' ' + w : w; } lines.push(ln);
-        lines.forEach((l, k) => ctx.fillText(l, A.x, r0 + 2 * rowH + (wide ? 50 : 62) * d + k * 13 * d)); }
+      otL.forEach((l, k) => ctx.fillText(l, A.x, r0 + 2 * rowH + (wide ? 50 : 62) * d + k * 13 * d));
       if (wide) { ctx.fillText('Mann–Whitney U, 8 vs 3 mice · all 30 frames/s sessions', A.x, r0 + 2 * rowH + 66 * d); }
       ctx.restore();
     }
