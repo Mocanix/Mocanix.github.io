@@ -713,6 +713,7 @@ addEventListener('resize', () => {
 {
   const k = location.hash.slice(1).toUpperCase(), i = STOPS.findIndex((c) => c.k === k);
   if (i >= 0) { welcome.hidden = true; need(STOPS[i].group).then(() => go(i, { flight: false })); }
+  else if (k === 'END') { welcome.hidden = true; openEnd(); }   // back from the FAQ (or a reload) on the end card: the end card again
 }
 // the full story opened from the highlight's map (?from=short): it says so at the top, with a button back to the 1-minute version, at
 // the part they left (Mo 12-05 07:57: "since they didn't make it they won't know that it switched")

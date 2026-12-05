@@ -554,6 +554,8 @@ body:not([data-state="play"]) .nb-play,body:not([data-state="ask"]) .nb-end{disp
 .toast p{margin:0;font:600 14px/1.35 var(--sans);color:var(--ink)}
 .toast .tb{grid-column:1/2;justify-self:start;padding:9px 14px;border-radius:999px;background:var(--cd);color:#fff;font:700 14px/1 var(--sans);text-decoration:none}
 .toast .tx{grid-column:2;grid-row:1;align-self:start;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:transparent;color:var(--ink2);font:600 14px/1 var(--sans);cursor:pointer}
+/* the FAQ (Mo 08:17 via MAIN·25): 8 questions, its own page, from both end cards */
+.end .btns a.faqbtn{display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(224,71,63,.7);background:rgba(224,71,63,.12);color:var(--ink);border-radius:999px;padding:10px 15px;font:700 14.5px/1 var(--sans);text-decoration:none}
 /* each version's way to the other (Mo 12-05 06:36) */
 .welcome .startbtn{display:flex;justify-content:center;align-items:center;gap:10px;width:100%;max-width:380px;margin:4px 0 0;border:0;border-radius:999px;background:var(--cd);color:#fff;font:800 20px/1 var(--sans);padding:20px 24px;cursor:pointer;box-shadow:0 8px 30px rgba(224,71,63,.45)}
 .welcome .startbtn:active{transform:scale(.98)}
@@ -567,6 +569,7 @@ body:not([data-state="play"]) .nb-play,body:not([data-state="ask"]) .nb-end{disp
 .end .btns{flex-direction:column;align-items:stretch;max-width:380px;margin-top:26px}
 .end .btns a.cta{display:flex;justify-content:center;align-items:center;border:1px solid var(--cd);background:var(--cd);color:#fff;border-radius:999px;padding:16px 18px;font:700 16.5px/1 var(--sans);text-decoration:none}
 .end .btns button{padding:14px 18px;font-size:15.5px}
+.end .btns a.faqbtn{padding:14px 18px;font-size:15.5px}
 .end .btns .open-map{background:rgba(13,17,23,.65);color:var(--ink);border-color:rgba(255,255,255,.22)}
 </style>
 </head>
@@ -637,7 +640,7 @@ body:not([data-state="play"]) .nb-play,body:not([data-state="ask"]) .nb-end{disp
  <div class="in">
   <p class="ey rise">Take-home</p>
   <h2 class="rise">After hand lift, <span class="fl">FLMo</span> <span class="it">IT</span> rises while <span class="s1">S1Oro</span> <span class="pt">PT</span> falls</h2>
-  <div class="btns rise"><a class="cta" href="tour.html">The full story · 4 min</a><button type="button" class="open-map">Pick a part of the poster</button><button type="button" class="again">Watch again</button></div>
+  <div class="btns rise"><a class="cta" href="tour.html">The full story · 4 min</a><a class="faqbtn" href="faq.html">Questions you might ask</a><button type="button" class="open-map">Pick a part of the poster</button><button type="button" class="again">Watch again</button></div>
   <p class="thanks rise">Questions? Ask Mohanad.</p>
   <p class="mail rise"><a href="mailto:mohanad.h.elsobky@uth.tmc.edu">mohanad.h.elsobky@uth.tmc.edu</a></p>
  </div>
@@ -715,6 +718,6 @@ body:not([data-state="play"]) .nb-play,body:not([data-state="ask"]) .nb-end{disp
 </main>
 
 <script>window.TOUR = 'short';</script>
-<script type="module" src="js/tour.v35.js?v=2"></script>
+<script type="module" src="js/tour.v35.js?v=4"></script>
 </body>
 </html>

@@ -554,6 +554,8 @@ body:not([data-state="play"]) .nb-play,body:not([data-state="ask"]) .nb-end{disp
 .toast p{margin:0;font:600 14px/1.35 var(--sans);color:var(--ink)}
 .toast .tb{grid-column:1/2;justify-self:start;padding:9px 14px;border-radius:999px;background:var(--cd);color:#fff;font:700 14px/1 var(--sans);text-decoration:none}
 .toast .tx{grid-column:2;grid-row:1;align-self:start;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:transparent;color:var(--ink2);font:600 14px/1 var(--sans);cursor:pointer}
+/* the FAQ (Mo 08:17 via MAIN·25): 8 questions, its own page, from both end cards */
+.end .btns a.faqbtn{display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(224,71,63,.7);background:rgba(224,71,63,.12);color:var(--ink);border-radius:999px;padding:10px 15px;font:700 14.5px/1 var(--sans);text-decoration:none}
 /* each version's way to the other (Mo 12-05 06:36) */
 .welcome .startbtn{display:flex;justify-content:center;align-items:center;gap:10px;width:100%;max-width:380px;margin:4px 0 0;border:0;border-radius:999px;background:var(--cd);color:#fff;font:800 20px/1 var(--sans);padding:20px 24px;cursor:pointer;box-shadow:0 8px 30px rgba(224,71,63,.45)}
 .welcome .startbtn:active{transform:scale(.98)}
@@ -644,7 +646,7 @@ body:not([data-state="play"]) .nb-play,body:not([data-state="ask"]) .nb-end{disp
   <p class="small rise">In progress in the lab.</p>
   <p class="thanks rise">Thank you for visiting poster 15. Questions? Ask Mohanad.</p>
   <p class="mail rise"><a href="mailto:mohanad.h.elsobky@uth.tmc.edu">mohanad.h.elsobky@uth.tmc.edu</a></p>
-  <div class="btns rise"><button type="button" class="open-map">Revisit a part</button><button type="button" class="again">Start over</button></div>
+  <div class="btns rise"><a class="faqbtn" href="faq.html">Questions you might ask</a><button type="button" class="open-map">Revisit a part</button><button type="button" class="again">Start over</button></div>
  </div>
 </section>
 
@@ -719,6 +721,6 @@ body:not([data-state="play"]) .nb-play,body:not([data-state="ask"]) .nb-end{disp
 <section id="reference" class="deck" hidden></section>
 </main>
 
-<script type="module" src="js/tour.v35.js?v=2"></script>
+<script type="module" src="js/tour.v35.js?v=4"></script>
 </body>
 </html>
