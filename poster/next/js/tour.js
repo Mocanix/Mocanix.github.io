@@ -104,10 +104,14 @@ ALL.forEach((c, i) => { c.ti = i; });   // each part's place on the poster (tour
 const SHORT = window.TOUR === 'short';
 const HI = [
   { ...ALL[0], segs: [{ d: 'ch-question', p: [0.14, 0.14], s: 0.8 }, { d: 'ch-question', p: [0.19, 0.53], s: 3.8, e: 'lin' }, { d: 'ch-question', p: [0.53, 0.975], s: 6.6, e: 'lin' }],
-    lines: [[0, 'Every movement makes its own touch'], [0.072, 'M1 may send S1 a copy of the command'], [0.75, 'Two output cell types: IT and PT']] },
+    lines: [[0, 'Every movement makes its own touch'], [0.072, 'M1 may send S1 a copy of the command'], [0.271, 'The expected touch is subtracted'],
+      [0.75, 'Two output cell types: IT and PT']] },   // 0.271: the subtraction starts (p 0.39); NB·43 23:12: it is what gives "Touch ↓" its meaning
   { ...ALL[3], segs: [{ d: 'dive', p: [1.0, 0.5], s: 4.5 }], lines: [[0, 'Frontal lateral motor cortex (FLMo) and S1-mouth-touch (S1Oro)']] },
   { ...ALL[2], segs: [{ d: 'trial', p: [0, 1], s: 11.5, e: 'lin' }] },
-  { ...ALL[9], segs: [{ d: 'ch-h', p: [0, 1], s: 8.5, e: 'lin' }] },
+  // H in the highlight opens with the poster's own sentence for part I: B's one S1Oro cell is an IT cell going down, and without part I
+  // "The example holds across mice" would read as S1Oro IT falling across mice; the poster says IT stays near baseline (NB·43 23:12)
+  { ...ALL[9], segs: [{ d: 'ch-h', p: [0, 1], s: 8.5, e: 'lin' }],
+    lines: [[0, 'S1Oro: PT cells fall below baseline; IT cells stay near it'], [0.5, 'The model: a candidate corollary discharge']] },
 ];
 const STOPS = SHORT ? HI : ALL;
 const total = (c) => c.segs.reduce((a, s) => a + s.s, 0);
