@@ -8,7 +8,8 @@
 // neuron and make the dynamic clip just loop"): while G shows one cell's trials and its dot (p 0-0.67), the same cell plays in a small
 // square: its real registered two-photon movie (suite2p data.bin, one trial, 105 frames at the recorded 30.27 frames/s), its outline
 // ringed, its dF/F under it with a playhead. It loops on the wall clock while the part plays. Data: media/g1cell.json + g1cell.webp
-// (build/g1cell.py 51 105 24 --write). makeIJ is unchanged; without the movie files G draws as before.
+// (build/g1cell.py 51 105 72 --write: an 80 µm square at 1.115 µm/px, Experiment.xml widthUM / pixelX). makeIJ is unchanged; without
+// the movie files G draws as before.
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 // a type's number on its own colour: dark on the pale shades (type 3's near-white circle hid a white "3"; MAIN·25b 12-04 21:4x)
 const onShade = (c) => { const n = parseInt(String(c).slice(1, 7), 16); return 0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255) > 170 ? '#0b0e13' : '#fff'; };
@@ -63,8 +64,8 @@ function drawMovie(ctx, d, mv, L, a) {
   ctx.fillStyle = '#000'; ctx.fillRect(L.x, L.y, S, S); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, (fi % I.cols) * I.fw, Math.floor(fi / I.cols) * I.fw, I.fw, I.fw, L.x, L.y, S, S); ctx.restore();
   ctx.strokeStyle = 'rgba(238,241,245,.18)'; ctx.lineWidth = d; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(L.x, L.y, S, S, 8 * d); else ctx.rect(L.x, L.y, S, S); ctx.stroke();
-  // the cell's outline (suite2p soma pixels, 1 px outside them), ringed in its type's colour
-  ctx.strokeStyle = C.it; ctx.lineWidth = 1.6 * d; ctx.lineJoin = 'round'; ctx.beginPath();
+  // the cell's outline: the boundary of suite2p's soma pixels (no dilation), thin, in its type's colour
+  ctx.strokeStyle = C.it; ctx.lineWidth = 1.2 * d; ctx.lineJoin = 'round'; ctx.beginPath();
   I.outline.forEach(([x, y], i) => { const X = L.x + x * k, Y = L.y + y * k; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); ctx.stroke();
   // 20 µm
   const bar = 20 / I.um_per_px_raw * k, bx = L.x + S - 10 * d - bar, by = L.y + S - 10 * d;
