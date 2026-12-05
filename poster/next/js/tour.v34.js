@@ -183,9 +183,9 @@ const LOAD = {
     }
   },
   // F with the mouse's behaviour over each trial (Mo 12-05 07:24); the poster's own F if the new file is not there
-  f1: async () => { let m; try { m = await import('./f1clip.v2.js?v=1'); } catch (e) { m = await import('./f1clip.js?v=1'); } R.ch['ch-f1'] = await m.makeF1(M); },
+  f1: async () => { let m; try { m = await import('./f1clip.v2.js?v=3'); } catch (e) { m = await import('./f1clip.js?v=1'); } R.ch['ch-f1'] = await m.makeF1(M); },
   // G with a looping movie of one real neuron (Mo 12-05 07:24); the earlier file if the new one is not there
-  gij: async () => { let m; try { m = await import('./gijclip.v12.js?v=1'); } catch (e) { m = await import('./gijclip.js?v=11'); } R.ch['ch-g'] = await m.makeG(M); R.ch['ch-ij'] = await m.makeIJ('I', M); R.ch['ch-jj'] = await m.makeIJ('J', M); },
+  gij: async () => { let m; try { m = await import('./gijclip.v12.js?v=3'); } catch (e) { m = await import('./gijclip.js?v=11'); } R.ch['ch-g'] = await m.makeG(M); R.ch['ch-ij'] = await m.makeIJ('I', M); R.ch['ch-jj'] = await m.makeIJ('J', M); },
   h: async () => { const m = await import('./hclip.js?v=6'); R.ch['ch-h'] = await m.makeH(M, SHORT ? { title: 'Across mice' } : {}); },   // NB·43 12-05 07:00
 };
 const P = {};
