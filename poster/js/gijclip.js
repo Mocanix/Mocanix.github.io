@@ -5,6 +5,8 @@
 //   I / J: the IT and PT averages -> each cell's mean 0.5-4 s after hand lift falls into a strip -> the cells sort into their response
 //      types -> each type's trace, with its share of this session's cells.
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+// a type's number on its own colour: dark on the pale shades (type 3's near-white circle hid a white "3"; MAIN·25b 12-04 21:4x)
+const onShade = (c) => { const n = parseInt(String(c).slice(1, 7), 16); return 0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255) > 170 ? '#0b0e13' : '#fff'; };
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
 const C = { it: '#00BFBF', pt: '#BF00BF', s1: '#5d9be0', lick: '#E0A000', pim: '#1A9850', lift: '#D93A3A', ink: '#eef1f5', ink2: '#aab3be', ink3: '#6f7986', band: 'rgba(238,241,245,.06)' };
@@ -58,8 +60,12 @@ export async function makeG(M = 'media/') {
   function update(p) {
     const { ctx, cv } = o, d = o.d, W = cv.width, H = cv.height, wide = W / d >= 900; ctx.clearRect(0, 0, W, H);
     const cw = wide ? Math.min(W * 0.4, 640 * d) : W - 64 * d;
-    const top = wide ? { x: W * 0.08, y: H * 0.16, w: cw, h: H * 0.6 } : { x: 46 * d, y: H * 0.13, w: cw, h: H * 0.36 };
-    const bot = wide ? { x: W * 0.56, y: H * 0.16, w: W * 0.34, h: H * 0.6 } : { x: 46 * d, y: H * 0.57, w: cw, h: H * 0.22 };
+    // phones: the two plots share what is left after fixed room for the text rows between them and above the footnote. On a shorter
+    // picture (the tour's words below it, MAIN·25b 12-04 21:3x, NB·43: the footnote ran into "time from hand lift (s)") the plots
+    // shrink, never the gaps; at full phone height this is the first layout to within a pixel
+    const gA = Math.max(H * 0.08, 44 * d), gB = Math.max(H * 0.055, 44 * d), capG = Math.min(H * 0.845, H - 90 * d), kG = (capG - gB - gA - H * 0.13) / (H * 0.58);
+    const top = wide ? { x: W * 0.08, y: H * 0.16, w: cw, h: H * 0.6 } : { x: 46 * d, y: H * 0.13, w: cw, h: H * 0.36 * kG };
+    const bot = wide ? { x: W * 0.56, y: H * 0.16, w: W * 0.34, h: H * 0.6 } : { x: 46 * d, y: H * 0.13 + H * 0.36 * kG + gA, w: cw, h: H * 0.22 * kG };
     const q1 = ss(0.0, 0.2, p), dots1 = ss(0.12, 0.22, p), col = ss(0.27, 0.4, p), one = ss(0.38, 0.46, p), others = ss(0.46, 0.6, p), tint = ss(0.58, 0.66, p);
     const tr = ss(0.68, 0.86, p), allm = ss(0.84, 0.97, p);
     const XS = (v) => top.x + (v - xr[0]) / (xr[1] - xr[0]) * top.w, YS = (v) => top.y + (1 - (v - yr[0]) / (yr[1] - yr[0])) * top.h, XH = (t) => top.x + (t + 2) / 6 * top.w;
@@ -98,7 +104,7 @@ export async function makeG(M = 'media/') {
         ctx.globalAlpha = 1; }
       if (tint > 0.5) { ctx.globalAlpha = ss(0.5, 1, tint);   // the type numbers at the left edge, level with their clouds
         for (let j = 0; j < G.K; j++) { const v = G.yv.filter((_, i) => G.lab[i] === j).sort((a, b) => a - b), m = v[v.length >> 1]; const x = top.x + 12 * d, y = YS(m);
-          ctx.fillStyle = SH[j]; ctx.beginPath(); ctx.arc(x, y, 9 * d, 0, 7); ctx.fill(); font(ctx, d, 11, 800); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(String(j + 1), x, y + 4 * d); }
+          ctx.fillStyle = SH[j]; ctx.beginPath(); ctx.arc(x, y, 9 * d, 0, 7); ctx.fill(); font(ctx, d, 11, 800); ctx.fillStyle = onShade(SH[j]); ctx.textAlign = 'center'; ctx.fillText(String(j + 1), x, y + 4 * d); }
         ctx.globalAlpha = 1; }
       font(ctx, d, wide ? 13 : 11.5, 700); ctx.fillStyle = C.ink2; ctx.textAlign = 'left'; ctx.globalAlpha = ax;
       ctx.fillText(tint > 0.5 ? `${G.nC} cells · colour = response type` : others > 0 ? `${G.nC} cells · one dot each` : 'one cell, all its trials averaged', top.x, top.y - 7 * d); ctx.globalAlpha = 1;
@@ -118,7 +124,7 @@ export async function makeG(M = 'media/') {
       // the poster's caption
       const ca = ss(0.3, 0.8, tr); if (ca > 0) { font(ctx, d, wide ? 11.5 : 9.5, 500); ctx.fillStyle = C.ink3; ctx.textAlign = 'left'; ctx.globalAlpha = ca;
         const txt = `Response types: clusters found on all S1Oro IT cells recorded at 30 frames/s (${G.pool[0].toLocaleString('en-US')} cells, ${G.pool[1]} mice). Dots: each cell's mean ΔF/F −0.6 to −0.1 s (food reaching the mouth) and 0.5–4 s (handling) after hand lift; % = share of this session's cells.`;
-        const lines = wrap(ctx, txt, W - (wide ? W * 0.16 : 48 * d)); const y0 = wide ? H * 0.86 : H * 0.845; lines.forEach((l, k) => ctx.fillText(l, wide ? W * 0.08 : 24 * d, y0 + k * (wide ? 15 : 12.5) * d)); ctx.globalAlpha = 1; }
+        const lines = wrap(ctx, txt, W - (wide ? W * 0.16 : 48 * d)); const y0 = wide ? H * 0.86 : capG; lines.forEach((l, k) => ctx.fillText(l, wide ? W * 0.08 : 24 * d, y0 + k * (wide ? 15 : 12.5) * d)); ctx.globalAlpha = 1; }
     }
   }
   return { el: o.sec, update };
@@ -142,10 +148,16 @@ export async function makeIJ(letter, M = 'media/') {
     const { ctx, cv } = o, d = o.d, W = cv.width, H = cv.height, wide = W / d >= 900; ctx.clearRect(0, 0, W, H);
     const R = wide
       ? { a: { x: W * 0.09, y: H * 0.15, w: W * 0.44, h: H * 0.36 }, s: { x: W * 0.62, y: H * 0.15, w: W * 0.3, h: H * 0.36 }, t: { y: H * 0.6, h: H * 0.2 }, cap: H * 0.875 }
-      : { a: { x: 40 * d, y: H * 0.125, w: W - 56 * d, h: H * 0.2 }, s: { x: 40 * d, y: H * 0.39, w: W - 56 * d, h: H * 0.19 }, t: { y: H * 0.635, h: H * 0.165 }, cap: H * 0.835 };
+      // phones: the three plots share what is left after fixed room for the text rows between them (the axis title and the IT / PT
+      // test labels; the type numbers and "IT response types"). On a shorter picture they shrink, never the gaps (MAIN·25b 12-04
+      // 21:3x, NB·43: those rows ran into each other at 375 x 667); at full phone height this is the first layout to within 2 px
+      : (() => { const y0 = H * 0.125, cap = H * 0.835, g1 = Math.max(H * 0.065, 56 * d), g2 = Math.max(H * 0.055, 44 * d), g3 = Math.max(H * 0.035, 12 * d);
+        const k = (cap - y0 - g1 - g2 - g3) / (H * 0.555), ah = H * 0.2 * k, sh = H * 0.19 * k, th = H * 0.165 * k;
+        return { a: { x: 40 * d, y: y0, w: W - 56 * d, h: ah }, s: { x: 40 * d, y: y0 + ah + g1, w: W - 56 * d, h: sh }, t: { y: y0 + ah + g1 + sh + g2, h: th }, cap }; })();
     const qa = ss(0, 0.24, p), qb = ss(0.28, 0.48, p), qc = ss(0.52, 0.68, p), qd = ss(0.72, 0.95, p);
-    // --- 1: the averages, the handling window shaded
-    const a = R.a, XA = (t) => a.x + (t + 2) / 6 * a.w, YA = (v) => a.y + (1 - (v - yrA[0]) / (yrA[1] - yrA[0])) * a.h;
+    // --- 1: the averages, the handling window shaded. On phones the curves keep the panel's bottom 20 px free, so the lower curve's
+    // label ("PT · 244 cells") sits under its curve inside the panel, not on the tick row (it read "cells 4"; NB·43)
+    const a = R.a, roomA = wide ? 0 : 20 * d, XA = (t) => a.x + (t + 2) / 6 * a.w, YA = (v) => a.y + (1 - (v - yrA[0]) / (yrA[1] - yrA[0])) * (a.h - roomA);
     ctx.fillStyle = C.band; ctx.fillRect(XA(0.5), a.y, XA(4) - XA(0.5), a.h);
     ctx.save(); ctx.strokeStyle = 'rgba(238,241,245,.28)'; ctx.lineWidth = d; ctx.setLineDash([3 * d, 4 * d]); ctx.beginPath(); ctx.moveTo(a.x, YA(0)); ctx.lineTo(a.x + a.w, YA(0)); ctx.stroke(); ctx.restore();
     vline(ctx, d, XA(0), a.y, a.y + a.h, C.lift, 2.4);
@@ -182,7 +194,7 @@ export async function makeIJ(letter, M = 'media/') {
         ctx.globalAlpha = 1;
         // after sorting: numbered type dots under the strip, the median bar, its value and the test
         if (qc > 0.85) { const al = ss(0.85, 1, qc); ctx.globalAlpha = al;
-          for (let j = 0; j < Ad.K; j++) { const x = subX(typ, j); ctx.fillStyle = Ad.shades[j]; ctx.beginPath(); ctx.arc(x, s.y + s.h + 12 * d, 8 * d, 0, 7); ctx.fill(); font(ctx, d, 10.5, 800); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(String(j + 1), x, s.y + s.h + 15.5 * d); }
+          for (let j = 0; j < Ad.K; j++) { const x = subX(typ, j); ctx.fillStyle = Ad.shades[j]; ctx.beginPath(); ctx.arc(x, s.y + s.h + 12 * d, 8 * d, 0, 7); ctx.fill(); font(ctx, d, 10.5, 800); ctx.fillStyle = onShade(Ad.shades[j]); ctx.textAlign = 'center'; ctx.fillText(String(j + 1), x, s.y + s.h + 15.5 * d); }
           const xa = subX(typ, 0) - unit * 0.45, xb = subX(typ, Ad.K - 1) + unit * 0.45, ym = YS(Ad.median);
           ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.5 * d; ctx.beginPath(); ctx.moveTo(xa, ym); ctx.lineTo(xb, ym); ctx.stroke();
           font(ctx, d, wide ? 13 : 11.5, 800); ctx.fillStyle = C.ink;
@@ -206,7 +218,7 @@ export async function makeIJ(letter, M = 'media/') {
           curve(ctx, d, X, Y, J, Ad.tmu[j], Ad.tse[j], Ad.shades[j], 2.4, lerp(-2, 4, q));
           if (q > 0.6) { ctx.globalAlpha = ss(0.6, 1, q); const ty = y0 + row * 0.5;
             if (wide) { font(ctx, d, 13, 800); ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.fillText((Ad.hand[j] >= 0 ? '+' : '−') + Math.abs(Ad.hand[j]).toFixed(0) + '%', x0 + tw + 8 * d, ty + 4 * d);   // as the poster: whole %
-              ctx.fillStyle = Ad.shades[j]; ctx.beginPath(); ctx.arc(x0 + tw + 62 * d, ty, 8 * d, 0, 7); ctx.fill(); font(ctx, d, 10.5, 800); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(String(j + 1), x0 + tw + 62 * d, ty + 3.5 * d);
+              ctx.fillStyle = Ad.shades[j]; ctx.beginPath(); ctx.arc(x0 + tw + 62 * d, ty, 8 * d, 0, 7); ctx.fill(); font(ctx, d, 10.5, 800); ctx.fillStyle = onShade(Ad.shades[j]); ctx.textAlign = 'center'; ctx.fillText(String(j + 1), x0 + tw + 62 * d, ty + 3.5 * d);
               font(ctx, d, 12.5, 700); ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.fillText(Ad.names[j], x0 + tw + 76 * d, ty - 2 * d); ctx.fillStyle = C.ink2; ctx.fillText(`${Ad.share[j]}% of cells`, x0 + tw + 76 * d, ty + 13 * d); }
             else { font(ctx, d, 10.5, 800); ctx.fillStyle = Ad.shades[j]; ctx.textAlign = 'right'; ctx.fillText(`${j + 1} · ${Ad.share[j]}%`, x0 + tw, y0 + row * 0.22); }
             ctx.globalAlpha = 1; }
@@ -225,5 +237,7 @@ export async function makeIJ(letter, M = 'media/') {
     const line = (typ) => { const Ad = A[typ], k = Math.min(j, Ad.K - 1); return `<span style="color:${TCOL[typ]}">${typ} ${k + 1}</span> · ${Ad.names[k]} · ${Ad.share[k]}%`; };
     return line('IT') + '<br>' + line('PT');
   }
-  return { el: o.sec, update, label };
+  // the response types' names and shares, for the tour's narration lines (MAIN·25b 12-04 21:xx: each type keeps its own line on screen)
+  const types = () => ({ IT: { K: A.IT.K, names: A.IT.names, share: A.IT.share }, PT: { K: A.PT.K, names: A.PT.names, share: A.PT.share } });
+  return { el: o.sec, update, label, types };
 }

@@ -104,12 +104,19 @@ export class Trial {
   oneTraces(t) {
     const c = this.ctx.tr, W = this.cv.tr.width, H = this.cv.tr.height, d = this.dpr, O = this.one, ev = this.T.events;
     c.clearRect(0, 0, W, H);
-    const padL = 12 * d, padR = 12 * d, padT = 6 * d, padB = 58 * d, gap = 8 * d;
+    // the small print first, so the plots leave room for every line of it. NB·43 13:24: say what the type shares are shares of
+    // (all IT cells clustered at 30 frames/s, the poster's I / J populations), not this field
+    c.font = `${9.5 * d}px system-ui, sans-serif`;
+    const fmt = (n) => n.toLocaleString('en-US');
+    const dis = `Each: the clearest example of its area in this field (${O.fl.n_area_field} FLMo IT, ${O.s1.n_area_field} S1Oro IT cells), averaged over ${O.n_canonical} stereotyped trials, aligned to hand lift, smoothed. Type shares are of all IT cells clustered at 30 frames/s: ${fmt(O.fl.n_pooled)}\u00a0FLMo (${O.fl.n_mice_pooled}\u00a0mice), ${fmt(O.s1.n_pooled)}\u00a0S1Oro (${O.s1.n_mice_pooled}\u00a0mice).`;
+    const words = dis.split(' '), lines = []; let ln = '';
+    for (const w of words) { if (ln && c.measureText(ln + ' ' + w).width > W - 10 * d) { lines.push(ln); ln = w; } else ln = ln ? ln + ' ' + w : w; } lines.push(ln);
+    const padL = 12 * d, padR = 12 * d, padT = 6 * d, padB = (22 + 12 * lines.length) * d, gap = 8 * d;
     const x0 = -2.5 - ev.lift, x1 = 5.5 - ev.lift, X = (x) => padL + (x - x0) / (x1 - x0) * (W - padL - padR);
     const ph = (H - padT - padB - gap) / 2, now = t - ev.lift;
     for (const [key, top, col, name] of [['fl', padT, '#E0722A', 'FLMo'], ['s1', padT + ph + gap, '#5d9be0', 'S1Oro']]) {
       const tr = O[key].trace, lo = Math.min(...tr), hi = Math.max(...tr), pad = (hi - lo) * 0.15, yr = [Math.min(lo - pad, -2), hi + pad];
-      const Y = (v) => top + (1 - (v - yr[0]) / (yr[1] - yr[0])) * ph;
+      const lh = 17 * d, Y = (v) => top + lh + (1 - (v - yr[0]) / (yr[1] - yr[0])) * (ph - lh);   // the trace starts under its label line
       c.strokeStyle = 'rgba(233,237,242,.22)'; c.lineWidth = d; c.setLineDash([3 * d, 4 * d]); c.beginPath(); c.moveTo(padL, Y(0)); c.lineTo(W - padR, Y(0)); c.stroke(); c.setLineDash([]);
       if (now >= 0) { c.strokeStyle = EV.lift; c.lineWidth = 2 * d; c.beginPath(); c.moveTo(X(0), top); c.lineTo(X(0), top + ph); c.stroke(); }
       c.save(); c.beginPath(); c.rect(padL, top, W - padL - padR, ph); c.clip();
@@ -117,20 +124,21 @@ export class Trial {
       for (let k = 0; k < tr.length; k++) { const x = O.t0 + k * O.dt; if (x < x0) continue; if (x > now || x > x1) break; lx = X(x); ly = Y(tr[k]); pen ? c.lineTo(lx, ly) : c.moveTo(lx, ly); pen = true; }
       c.stroke(); c.restore();
       if (pen) { c.fillStyle = '#fff'; c.beginPath(); c.arc(lx, ly, 4.6 * d, 0, 7); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(lx, ly, 3 * d, 0, 7); c.fill(); }
-      const OC = O[key]; c.fillStyle = col; c.font = `800 ${13 * d}px system-ui, sans-serif`; c.textAlign = 'left'; c.fillText(name + ' IT cell', padL + 2 * d, top + 13 * d);
-      c.font = `600 ${10 * d}px system-ui, sans-serif`; c.fillStyle = 'rgba(214,220,227,.9)'; c.fillText(`type ${OC.type}, "${OC.type_name}" · ${OC.type_share_pooled}% of all ${name} IT cells`, padL + 2 * d, top + 26 * d);
+      // one line: the cell, then its response type in the pooled clustering and that type's share of all the area's IT cells
+      const OC = O[key], nm = name + ' IT cell'; c.fillStyle = col; c.font = `800 ${12.5 * d}px system-ui, sans-serif`; c.textAlign = 'left'; c.fillText(nm, padL + 2 * d, top + 12 * d);
+      const nw = c.measureText(nm + '  ').width, lab = `type ${OC.type} "${OC.type_name}" · ${OC.type_share_pooled}% of all ${name} IT`;
+      c.font = `600 ${10 * d}px system-ui, sans-serif`; c.fillStyle = 'rgba(214,220,227,.9)';
+      const room = W - padR - (padL + 2 * d + nw), wl = c.measureText(lab).width;   // a narrow phone: shrink the line, never cut it
+      if (wl > room) c.font = `600 ${Math.max(7.5, 10 * room / wl) * d}px system-ui, sans-serif`;
+      c.fillText(lab, padL + 2 * d + nw, top + 12 * d);
       // a 10 % bar for scale
       c.strokeStyle = 'rgba(233,237,242,.6)'; c.lineWidth = 2 * d; const bx = W - padR - 2 * d; c.beginPath(); c.moveTo(bx, Y(0)); c.lineTo(bx, Y(10)); c.stroke();
       c.fillStyle = 'rgba(233,237,242,.75)'; c.font = `${10 * d}px system-ui, sans-serif`; c.textAlign = 'right'; c.fillText('10%', bx - 4 * d, (Y(0) + Y(10)) / 2 + 3 * d);
     }
     c.fillStyle = 'rgba(167,176,187,.95)'; c.font = `${10 * d}px system-ui, sans-serif`; c.textAlign = 'center';
     c.fillText('hand lift', X(0), H - padB + 12 * d);
-    c.font = `${9.5 * d}px system-ui, sans-serif`;
-    // NB·43: say that the cells were chosen, and how many they were chosen from; types from the pooled 30 frames/s IT clustering
-    const dis = `Each: the clearest example of its area in this field (${O.fl.n_area_field} FLMo IT, ${O.s1.n_area_field} S1Oro IT cells), averaged over ${O.n_canonical} stereotyped trials, aligned to hand lift, smoothed. Types: pooled 30 frames/s clustering.`;
-    const words = dis.split(' '), lines = []; let ln = '';
-    for (const w of words) { if (ln && c.measureText(ln + ' ' + w).width > W - 10 * d) { lines.push(ln); ln = w; } else ln = ln ? ln + ' ' + w : w; } lines.push(ln);
-    lines.slice(-4).forEach((l, k, a) => c.fillText(l, W / 2, H - 4 * d - (a.length - 1 - k) * 12 * d));
+    c.font = `${9.5 * d}px system-ui, sans-serif`;   // NB·43: the cells were chosen, how many from, and what the type shares are of
+    lines.forEach((l, k, a) => c.fillText(l, W / 2, H - 4 * d - (a.length - 1 - k) * 12 * d));
   }
 
   traces(t) {

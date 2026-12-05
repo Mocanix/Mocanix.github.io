@@ -1,5 +1,5 @@
-// Letter Q on the quick page (MAIN·25b, 2026-12-04): the poster's Q1, the question, as a schematic (no data). FLMo and S1Oro each
-// hold an IT and a PT neuron; the red dashed copy draws from FLMo to S1Oro with a "?", then its two ends step through the four
+// Letter Q on the quick page (MAIN·25b, 2026-12-04): the poster's Q1, the question, as a schematic (no data). M1 and S1 each hold an
+// IT and a PT neuron (poster v20: no FLMo / S1Oro above the C row, Hemanth's rule); the red dashed copy draws from M1 to S1 with a "?", then its two ends step through the four
 // pairings (IT or PT sends it, IT or PT receives it): the poster's "which type sends it, which receives it?". p = 0..1.
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -9,7 +9,7 @@ const font = (ctx, d, px, w = 700) => { ctx.font = `${w} ${px * d}px -apple-syst
 
 export function makeQ() {
   const sec = document.createElement('section'); sec.className = 'deck ch'; sec.id = 'ch-q';
-  sec.innerHTML = '<div class="scroller"><div class="spacer" style="--h:100"><div class="stage"><canvas class="chc" aria-label="The question: which type in FLMo sends the copy, which type in S1Oro receives it"></canvas></div></div></div>';
+  sec.innerHTML = '<div class="scroller"><div class="spacer" style="--h:100"><div class="stage"><canvas class="chc" aria-label="The question: which type in M1 sends the copy, which type in S1 receives it"></canvas></div></div></div>';
   document.getElementById('decks').appendChild(sec);
   const cv = sec.querySelector('canvas'), ctx = cv.getContext('2d');
   let dpr = 1; const size = () => { const r = cv.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); };
@@ -27,7 +27,7 @@ export function makeQ() {
     const bw = wide ? Math.min(W * 0.26, 340 * d) : W * 0.42, bh = bw * (wide ? 0.78 : 1.1), gap = wide ? W * 0.16 : W * 0.08;
     const x0 = (W - 2 * bw - gap) / 2, y0 = H * 0.5 - bh / 2, L = { x: x0, y: y0 }, R = { x: x0 + bw + gap, y: y0 };
     const qb = ss(0, 0.12, p);
-    for (const [o, col, name] of [[L, C.fl, 'FLMo'], [R, C.s1, 'S1Oro']]) {
+    for (const [o, col, name] of [[L, C.fl, 'M1'], [R, C.s1, 'S1']]) {
       ctx.save(); ctx.globalAlpha = qb; ctx.strokeStyle = col; ctx.lineWidth = 2.5 * d; ctx.fillStyle = 'rgba(15,20,27,.9)';
       ctx.beginPath(); ctx.roundRect ? ctx.roundRect(o.x, o.y, bw, bh, 14 * d) : ctx.rect(o.x, o.y, bw, bh); ctx.fill(); ctx.stroke();
       font(ctx, d, wide ? 22 : 18, 800); ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(name, o.x + bw / 2, o.y - 12 * d); ctx.restore();
@@ -40,7 +40,7 @@ export function makeQ() {
       const q = pos(o, t), on = lit && lit[side] === t; cell(q.x, q.y, s, C[t], qb * (lit && !on ? 0.35 : 1), on ? glow : 0);
       font(ctx, d, wide ? 16 : 15, 800); ctx.save(); ctx.globalAlpha = qb * (lit && !on ? 0.35 : 1); ctx.fillStyle = C[t]; ctx.textAlign = 'center'; ctx.fillText(t.toUpperCase(), q.x, q.y + s * 0.45 + 20 * d); ctx.restore();
     }
-    // the copy: from the lit FLMo cell (or the box) to the lit S1Oro cell (or the box)
+    // the copy: from the lit M1 cell (or the box) to the lit S1 cell (or the box)
     if (arrowP > 0) {
       const a0 = lit ? pos(L, lit[0]) : { x: L.x + bw, y: L.y + bh * 0.4 }, a1 = lit ? pos(R, lit[1]) : { x: R.x, y: R.y + bh * 0.4 };
       const s0 = lit ? { x: a0.x, y: a0.y - s * 1.6 } : a0, e0 = lit ? { x: a1.x, y: a1.y - s * 1.6 } : a1;
