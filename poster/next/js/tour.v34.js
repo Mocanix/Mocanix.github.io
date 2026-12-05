@@ -471,7 +471,9 @@ let starting = false;
 async function start() {
   if (starting || state !== 'welcome') return; starting = true;
   try {
-    if (!wReady) { welcome.classList.add('waiting'); await need('charts').catch(() => {}); welcome.classList.remove('waiting'); }
+    // the first part's files and the poster render (the zoom that waits for a tap needs it): "Getting the first part ready..." until both
+    // are in (live 07:34: a Start tapped before the render arrived skipped the waiting zoom and began part A at once)
+    if (!wReady || !posterImg) { welcome.classList.add('waiting'); await need('charts').catch(() => {}); await Promise.race([loadPoster(), wait(8000)]); welcome.classList.remove('waiting'); }
     await go(0, { from: 'whole' });
   } finally { starting = false; }
 }
@@ -538,6 +540,7 @@ async function go(i, { flight: doFly = true, from = null } = {}) {
   setHud(i); segB[i].style.transform = 'scaleX(0)'; hLeft.textContent = '';
   const ready = need(c.group);
   const fromRect = from === 'whole' || prev < 0 ? null : stopRect(prev);
+  if (doFly && PJ && !posterImg) await Promise.race([loadPoster(), wait(6000)]);   // the zoom waits for the poster render, rather than being skipped
   if (doFly && posterImg && PJ) await fly(from === 'map' ? null : fromRect, stopRect(i), c, ready);
   let ok = true;
   try { await ready; } catch (e) { ok = false; }
