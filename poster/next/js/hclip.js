@@ -96,8 +96,9 @@ export async function makeH(M = 'media/', o = {}) {
         ctx.beginPath(); ctx.roundRect ? ctx.roundRect(o.x, o.y, bw, bh, 14 * d) : ctx.rect(o.x, o.y, bw, bh); ctx.fill(); ctx.stroke();
         font(ctx, d, wide ? 20 : 16, 800); ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(name, o.x + bw / 2, o.y + 26 * d); ctx.restore();
       }
-      const s = Math.min(bw * 0.22, 54 * d), cy = by + bh * 0.66, xi = (o) => o.x + bw * 0.3, xp = (o) => o.x + bw * 0.72;
+      const s = Math.min(bw * 0.22, 54 * d, bh * 0.17), cy = by + bh * 0.66, xi = (o) => o.x + bw * 0.3, xp = (o) => o.x + bw * 0.72;
       const g = ss(0.56, 0.7, p);
+      // (s is capped by the box height too: in a short box the arc then clears the FLMo / S1Oro names, MAIN·25b 12-05)
       // FLMo: IT up (glowing), PT dips slightly (faint); S1Oro: IT near baseline (faint), PT falls (glowing)
       cell(xi(L), cy, s, C.it, q2, g); arrow(xi(L) + s * 0.75, cy + s * 0.2, cy - s * 1.2, C.it, 4 * d, g);
       cell(xp(L), cy, s * 0.8, C.pt, q2 * 0.45); arrow(xp(L) + s * 0.6, cy - s * 0.5, cy - s * 0.1, C.pt, 2.5 * d, g * 0.6);
