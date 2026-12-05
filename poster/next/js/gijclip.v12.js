@@ -48,7 +48,7 @@ function wrap(ctx, text, maxW) { const out = []; let ln = ''; for (const w of te
 
 let JP = null; const getJ = (M) => JP || (JP = fetch(M + 'gij.json').then((r) => r.json()));
 // G's example cell in the real recording (v12); null if the files are missing, and G then draws as before
-const getMovie = (M) => Promise.all([fetch(M + 'g1cell.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }), load(M + 'g1cell.webp')])
+const getMovie = (M) => Promise.all([fetch(M + 'g1cell.json?v=2').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }), load(M + 'g1cell.webp?v=2')])
   .then(([info, img]) => ({ info, img })).catch(() => null);
 // the looping movie: the frame on the wall clock, the cell's outline, a 20 µm bar; under (laptop) or beside (phone) it, the cell's dF/F
 // over the loop with a playhead. All in canvas px; `a` fades it.
